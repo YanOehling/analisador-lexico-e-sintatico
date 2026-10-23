@@ -1,4 +1,4 @@
-def isBranco(x):
+    def isBranco(x):
     return x.isspace() or x == '\n'
 
 def isIdent(x):

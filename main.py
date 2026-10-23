@@ -1,27 +1,62 @@
 from afds import *
     
     
-with open('codigo.txt', 'r', encoding='utf-8') as arquivo:
-    chars = arquivo.read() 
-
-p = 0
-while p < len(chars):
-    ident = ident(chars)
-    branco = branco(chars)
-    inteiro = inteiro(chars)
-    flut = flut(chars)
-    if ident:
-        desloc = ident
+def testaAFDS(secao_chars):
+    pos_ident = ident(secao_chars)
+    pos_branco = branco(secao_chars)
+    pos_quebra = quebra(secao_chars)
+    pos_inteiro = inteiro(secao_chars)
+    pos_flut = flutuante(secao_chars)
+    
+    if pos_ident:
+        desloc = pos_ident
         msg = 'IDENT'
-    elif branco:
-        desloc = branco
-        msg = 'BRANCO'
-    elif inteiro:
-        desloc = inteiro
-        msg = 'INT'
-    elif flut:
-        desloc = flut
-        msg = 'FLOAT'
+    elif pos_branco:
+        desloc = pos_branco
+        msg = ''
+    elif pos_quebra:
+        desloc = pos_quebra
+        msg = '\n'
+    elif pos_flut:
+        desloc = pos_flut
+        msg = 'NPF'
+    elif pos_inteiro:
+        desloc = pos_inteiro
+        msg = 'NI'
+    else:
+        desloc = 1
+        msg = 'OUTRO'
+        
+    return {'desloc': desloc, 'msg': msg}
 
-    print(res['msg'])
-    p += desloc
+    
+def main():
+    with open('codigo.txt', 'r', encoding='utf-8') as arquivo:
+        codigo = arquivo.read() 
+
+    tabela_simbolos = {}
+
+    p = 0
+    while p < len(codigo):
+        res = testaAFDS(codigo[p:])
+        if res:
+            desloc = res['desloc']
+            if res['msg'] != '':
+                simbolo = codigo[p:p+desloc]
+                if simbolo in tabela_simbolos:
+                    tabela_simbolos[simbolo] += 1
+                else:
+                    tabela_simbolos[simbolo] = 1
+                print(res['msg'], end=' ')
+                
+            p += desloc
+
+        else:
+            print("ERRO")
+            break
+    
+    print("\n")
+    for simbolo, valor in tabela_simbolos.items():
+        print(f'{simbolo} [{valor}]')
+
+main()
