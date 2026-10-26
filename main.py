@@ -35,28 +35,31 @@ def main():
         codigo = arquivo.read() 
 
     tabela_simbolos = {}
-
     p = 0
+    linha = 1
     while p < len(codigo):
         res = testaAFDS(codigo[p:])
         if res:
             desloc = res['desloc']
-            if res['msg'] != '':
+            if res['msg'] == 'IDENT':
                 simbolo = codigo[p:p+desloc]
                 if simbolo in tabela_simbolos:
-                    tabela_simbolos[simbolo] += 1
+                    if linha not in tabela_simbolos[simbolo]:
+                        tabela_simbolos[simbolo].append(linha)
                 else:
-                    tabela_simbolos[simbolo] = 1
-                print(res['msg'], end=' ')
-                
+                    tabela_simbolos[simbolo] = [linha]
+            if res['msg'] == '\n':
+                linha += 1
+            print(res['msg'], end=' ')
             p += desloc
 
         else:
             print("ERRO")
             break
-    
+
     print("\n")
     for simbolo, valor in tabela_simbolos.items():
-        print(f'{simbolo} [{valor}]')
+        print(f'{simbolo} {valor}')
+
 
 main()
