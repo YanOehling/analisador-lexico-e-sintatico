@@ -2,32 +2,19 @@ from afds import *
     
     
 def testaAFDS(secao_chars):
-    pos_ident = ident(secao_chars)
-    pos_branco = branco(secao_chars)
-    pos_quebra = quebra(secao_chars)
-    pos_inteiro = inteiro(secao_chars)
-    pos_flut = flutuante(secao_chars)
-    
-    if pos_ident:
-        desloc = pos_ident
-        msg = 'IDENT'
-    elif pos_branco:
-        desloc = pos_branco
-        msg = ''
-    elif pos_quebra:
-        desloc = pos_quebra
-        msg = '\n'
-    elif pos_flut:
-        desloc = pos_flut
-        msg = 'NPF'
-    elif pos_inteiro:
-        desloc = pos_inteiro
-        msg = 'NI'
+    retornos = {
+        'IDENT': ident(secao_chars), 
+        '': branco(secao_chars), 
+        '\n': quebra(secao_chars), 
+        'NI': inteiro(secao_chars), 
+        'NPF': flutuante(secao_chars)
+    }
+    validos = {k: v for k, v in retornos.items() if v is not None}
+    if validos:
+        afd_selecionado = max(validos, key=validos.get)
+        return {'desloc': retornos[afd_selecionado], 'msg': afd_selecionado}
     else:
-        desloc = 1
-        msg = 'OUTRO'
-        
-    return {'desloc': desloc, 'msg': msg}
+        return {'desloc': 1, 'msg': "OUTRO"}
 
     
 def main():
@@ -41,6 +28,7 @@ def main():
         res = testaAFDS(codigo[p:])
         if res:
             desloc = res['desloc']
+            end = ' '
             if res['msg'] == 'IDENT':
                 simbolo = codigo[p:p+desloc]
                 if simbolo in tabela_simbolos:
@@ -48,10 +36,11 @@ def main():
                         tabela_simbolos[simbolo].append(linha)
                 else:
                     tabela_simbolos[simbolo] = [linha]
-                end=' '
             elif res['msg'] == '\n':
                 linha += 1
-                end = ''
+                end=''
+            elif res['msg'] == '':
+                end=''
             print(res['msg'], end=end)
             p += desloc
 
