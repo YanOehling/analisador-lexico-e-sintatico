@@ -48,9 +48,11 @@ def main():
                         tabela_simbolos[simbolo].append(linha)
                 else:
                     tabela_simbolos[simbolo] = [linha]
-            if res['msg'] == '\n':
+                end=' '
+            elif res['msg'] == '\n':
                 linha += 1
-            print(res['msg'], end=' ')
+                end = ''
+            print(res['msg'], end=end)
             p += desloc
 
         else:
