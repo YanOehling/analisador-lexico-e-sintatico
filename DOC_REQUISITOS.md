@@ -151,9 +151,17 @@ LVALUE → ident([NUMEXPRESSION])*
   - Qual símbolo não-terminal mais à esquerda de α
   - Qual token da entrada causou o erro
 
-### 4.5 Status Atual
-- **Diretório `analise_sintatica/` não existe**
-- Gramática ainda não processada (recursão, fatoração, LL(1), tabela)
+### 4.5 Status Atual (analise_sintatica/)
+| Arquivo | Status |
+|---|---|
+| `gramatica.py` | **Implementado** — LCC-2026-2 na forma convencional, sem recursão à esquerda e fatorada (ex.: `ATTRIBRHS`/`IDENTRHS` separam `FUNCCALL` de `LVALUE`, que começam com `ident`) |
+| `analisador_sintatico.py` | **Implementado** — calcula FIRST/FOLLOW, verifica o teorema LL(1), constrói a tabela de reconhecimento uma única vez (224 entradas) e executa o parser preditivo com pilha; `--relatorio` imprime gramática, FIRST, FOLLOW, verificação LL(1) e tabela |
+| `main.py` | **Implementado** — `python3 analise_sintatica/main.py <arquivo.lcc>` executa léxico + sintático e imprime sucesso ou o erro (léxico ou sintático) |
+
+Decisões e observações:
+- Terminais não-triviais nomeados `ident`, `int_constant`, `float_constant`, `string_constant` (o `main.py` converte os tipos do léxico para esses nomes).
+- **Dangling else:** `IFSTAT` da gramática original é ambígua; o teorema LL(1) acusa violação da condição 2 em `ELSEPART`. O conflito em `M[ELSEPART, else]` é resolvido associando o `else` ao `if` mais próximo (`CONFLITOS_PERMITIDOS`). Alternativa em discussão no grupo: adicionar o terminal `endif` para tornar a gramática estritamente LL(1).
+- Mensagens de erro: entrada vazia `M[A, a]` (topo não-terminal) ou terminal esperado diferente do token (topo terminal); ambas mostram forma sentencial α, não-terminal mais à esquerda e token.
 
 ---
 
@@ -188,7 +196,7 @@ LVALUE → ident([NUMEXPRESSION])*
 |---|---|---|
 | DOC_REQUISITOS.md completo | **Parcial** — seção da análise léxica sincronizada; pendente a análise sintática | `DOC_REQUISITOS.md` |
 | README.md com instruções de execução | A editar | `README.md` |
-| Cabeçalho com integrantes em cada arquivo | **Parcial** — presente em `afds.py`, `lexer.py` e `main.py`; pendente nos arquivos do AS | Todos os arquivos de fonte |
+| Cabeçalho com integrantes em cada arquivo | **Implementado** nos arquivos do AL e do AS; `analisador_sintatico.py` também detalha as decisões sobre a gramática | Todos os arquivos de fonte |
 
 ### 7.2 Analisador Léxico
 | Item | Status |
@@ -203,14 +211,14 @@ LVALUE → ident([NUMEXPRESSION])*
 ### 7.3 Analisador Sintático
 | Item | Status |
 |---|---|
-| Diretório `analise_sintatica/` | **Não criado** |
-| Gramática na forma convencional (LCC-2026-2) | **Não documentada** |
-| Remoção de recursão à esquerda | **Não feita** |
-| Fatoração à esquerda | **Não feita** |
-| Verificação de LL(1) + prova | **Não feita** |
-| Construção da tabela de reconhecimento sintático | **Não feita** |
-| Implementação do parser LL(1) | **Não implementado** |
-| Detecção de erros sintáticos com diagnóstico | **Não implementado** |
+| Diretório `analise_sintatica/` | **Criado** |
+| Gramática na forma convencional (LCC-2026-2) | **Implementado** — `gramatica.py` |
+| Remoção de recursão à esquerda | **Feita** — repetições `( )*` viraram recursão à direita (`NUMTAIL`, `TERMTAIL`, `LVALUEREST`, ...) |
+| Fatoração à esquerda | **Feita** — ex.: `PARAMLIST1`, `ATTRIBRHS`/`IDENTRHS` |
+| Verificação de LL(1) + prova | **Parcial** — verificação automática pelo teorema (`--relatorio`); única violação: dangling else em `ELSEPART`, resolvida por convenção (ver 4.5) |
+| Construção da tabela de reconhecimento sintático | **Implementado** — construída uma única vez em `Analisador.__init__` |
+| Implementação do parser LL(1) | **Implementado** — `Analisador.analisar` |
+| Detecção de erros sintáticos com diagnóstico | **Implementado** — forma sentencial α, não-terminal mais à esquerda e token |
 
 ### 7.4 Programas de Teste (.lcc)
 | Item | Status |
