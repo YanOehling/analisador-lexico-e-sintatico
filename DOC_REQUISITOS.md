@@ -41,7 +41,7 @@ Os terminais da gramática CC-2026-2 (tokens) são:
 | `null` | Literal null |
 | `new` | Palavra-chave de alocação |
 
-**Símbolos de pontuação/operadores:** `(`, `)`, `{`, `}`, `,`, `;`, `=`, `+`, `-`, `*`, `/`, `%`, `<`, `>`, `<=`, `>=`, `==`, `!=`
+**Símbolos de pontuação/operadores:** `(`, `)`, `{`, `}`, `[`, `]`, `,`, `;`, `=`, `+`, `-`, `*`, `/`, `%`, `<`, `>`, `<=`, `>=`, `==`, `!=`
 
 ### Terminais Não-Triviais (reconhecidos pelo analisador léxico)
 | Token | Descrição | Exemplo |
@@ -68,7 +68,7 @@ Os terminais da gramática CC-2026-2 (tokens) são:
 - Tabela de símbolos com identificadores e suas ocorrências
 
 ### 3.3 Saída Esperada (com erros léxicos)
-- Mensagem de erro indicando linha e coluna do erro
+- Exceção `ErroLexico` com linha, coluna e mensagem; o CLI imprime o erro e encerra com código 1
 
 ### 3.4 Diagramas de Transição Necessários
 Documentar (ou implementar) diagramas de transição para:
@@ -76,16 +76,21 @@ Documentar (ou implementar) diagramas de transição para:
 2. `int constant` — reconhece inteiros
 3. `float constant` — reconhece flutuantes
 4. `string constant` — reconhece strings
-5. `whitespace` — ignora espaços em branco
-6. `newline` — lida com quebras de linha (contagem de linha/coluna)
-7. Demais tokens literais (`def`, `int`, `float`, etc.) — podem ser tratados como `ident` seguido de verificação, ou diagramas separados
-8. Operadores e símbolos (`+`, `-`, `*`, `/`, `%`, `=`, `<`, `>`, `<=`, `>=`, `==`, `!=`, `!`, `(`, `)`, `{`, `}`, `,`, `;`, `.`)
+5. `whitespace` — ignora espaço, tabulação e `\r`
+6. `newline` — lida com `\n` e `\r\n` (contagem de linha/coluna)
+7. Demais tokens literais (`def`, `int`, `float`, etc.) — implementados como `ident` seguido de verificação em `PALAVRAS_RESERVADAS` (`lexer.py`)
+8. Operadores e símbolos (`+`, `-`, `*`, `/`, `%`, `=`, `<`, `>`, `<=`, `>=`, `==`, `!=`, `(`, `)`, `{`, `}`, `[`, `]`, `,`, `;`) — implementados por AFDs de 1 e 2 caracteres em `afds.py`
 
 ### 3.5 Estado Atual do Código (analise_lexica/)
 | Arquivo | Status |
 |---|---|
-| `diagramas_de_transicao.py` | AFD parcial para `ident`, `branco`, `quebra`, `inteiro`, `flutuante` |
-| `main.py` | Testa AFDs e imprime tokens + tabela de símbolos (precisa de extensão para todos os tokens) |
+| `afds.py` | **Implementado** — AFDs ASCII de `ident`, `whitespace`, `newline`, `int constant`, `float constant`, `string constant` e operadores de 1/2 caracteres (com `[`/`]` e `!=`; sem `!`/`.` isolados) |
+| `lexer.py` | **Implementado** — classe `Lexer`, varredura pelo maior lexema, palavras reservadas, tabela de símbolos com linha/coluna, tokens e exceção `ErroLexico` |
+| `main.py` | **Implementado** — programa independente: `python3 analise_lexica/main.py <arquivo.lcc>` imprime tokens/tabela e trata `ErroLexico` (padrão: `codigos_fonte/codigo_teste_sintatica.txt`) |
+| `testes/test_analise_lexica.py` | **Implementado localmente (ignorado pelo Git)** — testes gerais de entrada→saída: 8 casos válidos, 6 de erro e 2 de CLI (`unittest`) |
+| `testes/executar_testes.sh` | **Implementado localmente (ignorado pelo Git)** — script executável que roda a suíte de qualquer diretório |
+
+Nomes emitidos pelo léxico: `IDENT`, `KEYWORD`, `INT_CONSTANT`, `FLOAT_CONSTANT`, `STRING`, `OPERADOR_1CHAR`, `OPERADOR_2CHAR`; `WHITESPACE` e `NEWLINE` são filtrados da saída. `.` é aceito somente dentro de `float constant`; `[` e `]` são `OPERADOR_1CHAR` e `!=` é `OPERADOR_2CHAR`. Caracteres não reconhecidos e strings não fechadas levantam `ErroLexico`. A suíte em `analise_lexica/testes/` é verificação local, não artefato versionado.
 
 ---
 
@@ -181,18 +186,19 @@ LVALUE → ident([NUMEXPRESSION])*
 ### 7.1 Documentação (arquivos a criar/editar)
 | Item | Status | Caminho |
 |---|---|---|
-| DOC_REQUISITOS.md completo | A ser criado | `/home/vitor/Faculdade/TrabCompiladores/compilador/DOC_REQUISITOS.md` |
-| README.md com instruções de execução | A editar | `/home/vitor/Faculdade/TrabCompiladores/compilador/README.md` |
-| Cabeçalho com integrantes em cada arquivo | A verificar/adicionar | Todos os arquivos de fonte |
+| DOC_REQUISITOS.md completo | **Parcial** — seção da análise léxica sincronizada; pendente a análise sintática | `DOC_REQUISITOS.md` |
+| README.md com instruções de execução | A editar | `README.md` |
+| Cabeçalho com integrantes em cada arquivo | **Parcial** — presente em `afds.py`, `lexer.py` e `main.py`; pendente nos arquivos do AS | Todos os arquivos de fonte |
 
 ### 7.2 Analisador Léxico
 | Item | Status |
 |---|---|
-| Diagramas de transição completos (todos os tokens) | **Parcial** — faltam: `string constant`, operadores, palavras-chave |
-| Tabela de símbolos completa (linha + coluna) | **Parcial** — linha está implementada, coluna não |
-| Reconhecimento de TODOS os tokens | **Parcial** |
-| Detecção de erros léxicos com linha/coluna | **Não implementado** |
-| Estrutura de execução como programa independente | **Não implementado** |
+| Diagramas de transição dos terminais definidos | **Implementado** — `afds.py` cobre os AFDs listados em 3.4; palavras-chave via `ident` + `PALAVRAS_RESERVADAS` |
+| Tabela de símbolos completa (linha + coluna) | **Implementado** — ocorrências registradas em `Lexer._registra_identificador` |
+| Reconhecimento dos terminais definidos | **Implementado** — ASCII, colchetes, `!=`, `\t`/`\r`/`\r\n`; sem `!`/`.` isolados; `WHITESPACE`/`NEWLINE` filtrados da saída |
+| Detecção de erros léxicos com linha/coluna | **Implementado** — `ErroLexico` é levantado pelo `Lexer` e tratado no CLI |
+| Estrutura de execução como programa independente | **Implementado** — `python3 analise_lexica/main.py <arquivo.lcc>` |
+| Testes gerais de entrada→saída | **Implementado localmente (fora do controle de versão)** — `python3 -m unittest discover -s analise_lexica/testes -p 'test_*.py' -v` |
 
 ### 7.3 Analisador Sintático
 | Item | Status |

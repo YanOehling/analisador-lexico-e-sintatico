@@ -1,58 +1,42 @@
 # Grupo V - Integrantes: Gabriel Pessi, Vitor Schweitzer, Yan Oehling
 
-from diagramas_de_transicao import *
-    
-    
-def testaAFDS(secao_chars):
-    retornos = {
-        'IDENT': ident(secao_chars), 
-        '': branco(secao_chars), 
-        '\n': quebra(secao_chars), 
-        'NI': inteiro(secao_chars), 
-        'NPF': flutuante(secao_chars)
-    }
-    validos = {k: v for k, v in retornos.items() if v is not None}
-    if validos:
-        afd_selecionado = max(validos, key=validos.get)
-        return {'desloc': retornos[afd_selecionado], 'msg': afd_selecionado}
-    else:
-        return {'desloc': 1, 'msg': "OUTRO"}
+import sys
+from lexer import ErroLexico, Lexer
 
-    
+ARQUIVO_PADRAO = 'codigos_fonte/codigo_teste_sintatica.txt'
+
+
+def imprime_tokens(tokens):
+    for token in tokens:
+        print(f"{token['tipo']}('{token['lexema']}')")
+
+
+def imprime_tabela_simbolos(tabela):
+    print()
+    for simbolo in tabela:
+        ocorrencias = tabela[simbolo]
+        posicoes = ', '.join(f'({linha},{coluna})'
+                             for linha, coluna in ocorrencias)
+        print(f'{simbolo}: {posicoes}')
+
+
 def main():
-    with open('codigos-fonte/codigo1.txt', 'r', encoding='utf-8') as arquivo:
-        codigo = arquivo.read() 
+    caminho = sys.argv[1] if len(sys.argv) > 1 else ARQUIVO_PADRAO
 
-    tabela_simbolos = {}
-    p = 0
-    linha = 1
-    while p < len(codigo):
-        res = testaAFDS(codigo[p:])
-        if res:
-            desloc = res['desloc']
-            end = ' '
-            if res['msg'] == 'IDENT':
-                simbolo = codigo[p:p+desloc]
-                if simbolo in tabela_simbolos:
-                    if linha not in tabela_simbolos[simbolo]:
-                        tabela_simbolos[simbolo].append(linha)
-                else:
-                    tabela_simbolos[simbolo] = [linha]
-            elif res['msg'] == '\n':
-                linha += 1
-                end=''
-            elif res['msg'] == '':
-                end=''
-            print(res['msg'], end=end)
-            p += desloc
+    with open(caminho, 'r', encoding='utf-8') as arquivo:
+        codigo = arquivo.read()
 
-        else:
-            print("ERRO")
-            break
+    lexer = Lexer(codigo)
+    try:
+        tokens = lexer.tokens()
+    except ErroLexico as erro:
+        print(f'Erro léxico: {erro}')
+        return 1
 
-    print("\n")
-    for simbolo, valor in tabela_simbolos.items():
-        print(f'{simbolo} {valor}')
+    imprime_tokens(tokens)
+    imprime_tabela_simbolos(lexer.tabela_simbolos)
+    return 0
 
 
-main()
+if __name__ == '__main__':
+    sys.exit(main())
