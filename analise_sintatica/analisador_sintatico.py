@@ -137,7 +137,7 @@ def verificar_teorema_ll1(producoes, nao_terminais, first, follow):
     return violacoes
 
 
-# 4. Analisador sintático
+# Analisador sintático
 class Analisador:
     """Constrói FIRST, FOLLOW e a tabela uma única vez; analisa quantas entradas forem."""
 
