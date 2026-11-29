@@ -1,4 +1,6 @@
-from afds import *
+# Grupo V - Integrantes: Gabriel Pessi, Vitor Schweitzer, Yan Oehling
+
+from diagramas_de_transicao import *
     
     
 def testaAFDS(secao_chars):
@@ -18,7 +20,7 @@ def testaAFDS(secao_chars):
 
     
 def main():
-    with open('codigo.txt', 'r', encoding='utf-8') as arquivo:
+    with open('codigos-fonte/codigo1.txt', 'r', encoding='utf-8') as arquivo:
         codigo = arquivo.read() 
 
     tabela_simbolos = {}
