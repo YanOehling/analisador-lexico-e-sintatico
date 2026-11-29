@@ -10,6 +10,7 @@
 #   é resolvido associando o else ao if mais próximo (mesma convenção de C/Java),
 #   isto é, M[ELSEPART, else] = ELSEPART -> else STATEMENT. Esta é a única
 #   colisão da tabela (CONFLITOS_PERMITIDOS); a linguagem aceita não foi alterada.
+
 import sys
 
 from gramatica import GRAMATICA_TEXTO, SIMBOLO_INICIAL
