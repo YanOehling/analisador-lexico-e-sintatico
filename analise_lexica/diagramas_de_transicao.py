@@ -1,8 +1,8 @@
 # Grupo V - Integrantes: Gabriel Pessi, Vitor Schweitzer, Yan Oehling
 
-def ident(chars):
+def ident(possivel_lexema):
     estado = 0
-    for pos, char in enumerate(chars):
+    for pos, char in enumerate(possivel_lexema):
         if estado == 0:
             if char.isalpha():
                 estado = 1
@@ -16,9 +16,9 @@ def ident(chars):
     return pos    
 
 
-def branco(chars):
+def branco(possivel_lexema):
     estado = 0
-    for pos, char in enumerate(chars):
+    for pos, char in enumerate(possivel_lexema):
         if estado == 0:
             if char == ' ':
                 estado = 1
@@ -32,9 +32,9 @@ def branco(chars):
     return pos 
 
 
-def estadouebra(chars):
+def quebra(possivel_lexema):
     estado = 0
-    for pos, char in enumerate(chars):
+    for pos, char in enumerate(possivel_lexema):
         if estado == 0:
             if char == '\n':
                 estado = 1
@@ -48,9 +48,9 @@ def estadouebra(chars):
     return pos    
 
 
-def inteiro(chars):
+def inteiro(possivel_lexema):
     estado = 0
-    for pos, char in enumerate(chars):
+    for pos, char in enumerate(possivel_lexema):
         if estado == 0:
             if char.isnumeric():
                 estado = 1
@@ -64,9 +64,9 @@ def inteiro(chars):
     return pos
 
 
-def flutuante(chars):
+def flutuante(possivel_lexema):
     estado = 0
-    for pos, char in enumerate(chars):
+    for pos, char in enumerate(possivel_lexema):
         if estado == 0:
             if char.isnumeric():
                 estado = 1
