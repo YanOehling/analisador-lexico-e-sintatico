@@ -535,11 +535,14 @@ class TestSaidaCLI(unittest.TestCase):
             Path(caminho).unlink()
 
     def test_saida_valida(self):
-        _, codigo, tokens, tabela = CASOS_VALIDOS[0]
+        _, codigo, _, tabela = CASOS_VALIDOS[0]
         resultado = self.executa_cli(codigo)
         esperado = (
-            '\n'.join(['Tokens:'] + tokens + ['', 'Tabela de símbolos:'] + formata_tabela(tabela))
-            + '\n'
+            "Tokens:\n"
+            "[def, ident, (, int, ident, ), {, return, ident, ;, }]\n\n"
+            "Tabela de símbolos:\n"
+            + "\n".join(formata_tabela(tabela))
+            + "\n"
         )
 
         self.assertEqual(resultado.returncode, 0)
@@ -551,7 +554,7 @@ class TestSaidaCLI(unittest.TestCase):
         self.assertEqual(resultado.returncode, 0)
         self.assertEqual(
             resultado.stdout,
-            "Tokens:\nINT_CONSTANT('1')\nOPERADOR_1CHAR('+')\nINT_CONSTANT('2')\nOPERADOR_1CHAR(';')\n\nTabela de símbolos:\n(vazia)\n",
+            "Tokens:\n[int_constant, +, int_constant, ;]\n\nTabela de símbolos:\n(vazia)\n",
         )
 
     def test_saida_erro(self):

@@ -34,10 +34,9 @@ def adaptar_tokens(tokens_lexico):
     ]
 
 
-def imprimir_saida_lexica(tokens, tabela_simbolos):
+def imprimir_saida_lexica(tokens_adaptados, tabela_simbolos):
     print("Tokens:")
-    for token in tokens:
-        print(f"{token['tipo']}('{token['lexema']}')")
+    print(f"[{', '.join(t[0] for t in tokens_adaptados)}]")
 
     print("\nTabela de símbolos:")
     if not tabela_simbolos:
@@ -67,10 +66,11 @@ def main():
         print(f"Erro léxico: {erro}")
         return 1
 
-    imprimir_saida_lexica(tokens, lexer.tabela_simbolos)
+    tokens_adaptados = adaptar_tokens(tokens)
+    imprimir_saida_lexica(tokens_adaptados, lexer.tabela_simbolos)
 
     analisador = Analisador()
-    ok, mensagem = analisador.analisar(adaptar_tokens(tokens))
+    ok, mensagem = analisador.analisar(tokens_adaptados)
     print(f"\n{mensagem}")
     return 0 if ok else 1
 

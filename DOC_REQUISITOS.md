@@ -101,7 +101,7 @@ Os tokens são exatamente os **37 símbolos terminais** da gramática CC-2026-2 
 |---|---|---|
 | `afds.py` | **Implementado (Fase 1 concluída)** | Fase 3: converter `afd_operador_2char`, `afd_operador_1char`, `afd_string` e `afd_newline` para leitura caractere por caractere com variável `estado`; limpeza de docstrings repetitivas na Fase 4. |
 | `lexer.py` | **Implementado (Fase 1 concluída)** | Fase 3: eliminar gargalo $O(N^2)$ em `_reconhece_proximo_token` (`self.codigo[self.posicao:]` copia o sufixo a cada token e testa todos os 8 AFDs). |
-| `main.py` | **Implementado (Fase 1 concluída)** | Exige `<arquivo.lcc>`, trata `OSError`, rotula `Tokens:` e `Tabela de símbolos:`. |
+| `main.py` | **Implementado (Fase 1 concluída)** | Exige `<arquivo.lcc>`, trata `OSError`, imprime lista de tokens no formato `[def, ident, ...]` (p. 5 do enunciado) e `Tabela de símbolos:`. |
 
 > **Tipos emitidos atualmente pelo `Lexer`:** `IDENT`, `KEYWORD`, `INT_CONSTANT`, `FLOAT_CONSTANT`, `STRING`, `OPERADOR_1CHAR`, `OPERADOR_2CHAR` (`WHITESPACE` e `NEWLINE` são filtrados). `.` e `!` isolados e strings com quebra de linha ou não fechadas geram `ErroLexico`.
 > **Observação:** a pasta `analise_lexica/testes/` está no `.gitignore` (não é versionada no repositório); localmente conta com 66 testes `unittest` passando.
@@ -191,7 +191,7 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 ## 5. Entrega Obrigatória
 
 ### 5.1 Arquivos a Entregar (Moodle)
-1. **Arquivos-fonte do analisador léxico e do analisador sintático** (somente código entregável — não incluir `AGENTS.md`, `DOC_REQUISITOS.md`, `PLANO_ANALISE_LEXICA.md`, PDFs de apoio, `.git/` ou `__pycache__/`).
+1. **Arquivos-fonte do analisador léxico e do analisador sintático** (somente código entregável — não incluir `AGENTS.md`, `DOC_REQUISITOS.md`, `PLANO_ANALISE_LEXICA.md`, `make.ps1`, PDFs de apoio, `.git/` ou `__pycache__/`).
 2. **3 programas `.lcc`** (`arvore-binaria-de-busca.lcc`, `ordenacao-e-busca.lcc`, `algebra-de-matrizes.lcc`), cada um com **$\ge 100$ linhas**, sem erros léxicos e sem erros sintáticos.
 3. **`Makefile`** para compilação/interpretação/execução do AL e do AS (especificando a versão do Python 3).
 4. **`README.md`** completo com cabeçalho do grupo e instruções claras de execução de todos os programas desenvolvidos.
@@ -230,7 +230,7 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 | `arvore-binaria-de-busca.lcc` ($\ge 100$ linhas, sem erros) | **Implementado e validado** (Árvore Binária de Busca, 201 linhas, 0 erros) | `codigos_fonte/arvore-binaria-de-busca.lcc` |
 | `ordenacao-e-busca.lcc` ($\ge 100$ linhas, sem erros) | **Implementado e validado** (Bubble/Insertion Sort + Busca Binária, 218 linhas, 0 erros) | `codigos_fonte/ordenacao-e-busca.lcc` |
 | `algebra-de-matrizes.lcc` ($\ge 100$ linhas, sem erros) | **Implementado e validado** (Soma, Multiplicação, Transposta e Análise 2D, 195 linhas, 0 erros) | `codigos_fonte/algebra-de-matrizes.lcc` |
-| `Makefile` (com versão Python 3.11.2 e `LF`) | **Não criado** | `Makefile` |
+| `Makefile` (com versão Python 3.11.2 e `LF`) | **Criado e validado** (`compilar`, `executar`, `lexico`, `sintatico`, `limpar`; equivalente Windows local em `make.ps1`) | `Makefile` |
 
 ### 7.3 Fase 3 — Melhorias de Nota ($T_1$, $T_2$, $T_3$)
 | Item | Status | Arquivo(s) |

@@ -4,11 +4,23 @@ import sys
 
 from lexer import ErroLexico, Lexer
 
+TIPOS_LITERAIS = {"KEYWORD", "OPERADOR_1CHAR", "OPERADOR_2CHAR"}
+
+TERMINAL_POR_TIPO = {
+    "IDENT": "ident",
+    "INT_CONSTANT": "int_constant",
+    "FLOAT_CONSTANT": "float_constant",
+    "STRING": "string_constant",
+}
+
 
 def imprime_tokens(tokens):
+    nomes = [
+        token["lexema"] if token["tipo"] in TIPOS_LITERAIS else TERMINAL_POR_TIPO[token["tipo"]]
+        for token in tokens
+    ]
     print("Tokens:")
-    for token in tokens:
-        print(f"{token['tipo']}('{token['lexema']}')")
+    print(f"[{', '.join(nomes)}]")
 
 
 def imprime_tabela_simbolos(tabela):
