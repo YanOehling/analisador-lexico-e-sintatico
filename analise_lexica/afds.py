@@ -1,4 +1,10 @@
-# Grupo V - Integrantes: Gabriel Pessi, Vitor Schweitzer, Yan Oehling
+# Grupo V — Gabriel Pessi, Vitor Schweitzer, Yan Oehling
+# Diagramas de transição (AFDs) para os tokens da linguagem LCC-2026-2.
+#
+# Modificações em relação à CC-2026-2 original (sem adição de novos terminais):
+# 1. IFSTAT exige bloco { STATELIST } no ramo if, e ELSEPART aceita { STATELIST } ou
+#    outro IFSTAT (else if), eliminando o conflito de dangling else para manter LL(1).
+# 2. PARAMLIST e PARAMLISTCALL não aceitam vírgula final pendente.
 
 
 def _eh_letra(char):
@@ -139,18 +145,16 @@ def afd_float_constant(possivel_lexema):
 
 
 def afd_string(possivel_lexema):
-    """Reconhece literais string: inicia com ", contém quaisquer caracteres
-    exceto ", e termina com ".
-
-    Retorna tamanho do lexema (incluindo aspas) se aceito, None caso contrário.
-    Retorna None se a string não estiver fechada (erro léxico).
-    """
+    """Reconhece string_constant entre aspas duplas na mesma linha."""
     if not possivel_lexema or possivel_lexema[0] != '"':
         return None
     for i in range(1, len(possivel_lexema)):
-        if possivel_lexema[i] == '"':
+        char = possivel_lexema[i]
+        if char == '"':
             return i + 1
-    return None  # string não fechada -> erro léxico
+        if char in ('\n', '\r'):
+            return None
+    return None
 
 
 def afd_operador_1char(possivel_lexema):

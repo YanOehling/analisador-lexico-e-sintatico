@@ -7,8 +7,8 @@ DIRETORIO = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, DIRETORIO)
 sys.path.insert(0, os.path.join(DIRETORIO, "..", "analise_lexica"))
 
-from analisador_sintatico import Analisador  # noqa: E402
-from analise_lexica.lexer import ErroLexico, Lexer  # noqa: E402
+from analisador_sintatico import Analisador
+from lexer import ErroLexico, Lexer
 
 TIPOS_LITERAIS = {"KEYWORD", "OPERADOR_1CHAR", "OPERADOR_2CHAR"}
 

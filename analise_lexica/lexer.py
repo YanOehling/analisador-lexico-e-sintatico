@@ -1,4 +1,10 @@
-# Grupo V - Integrantes: Gabriel Pessi, Vitor Schweitzer, Yan Oehling
+# Grupo V — Gabriel Pessi, Vitor Schweitzer, Yan Oehling
+# Analisador léxico baseado em diagramas de transição para a linguagem LCC-2026-2.
+#
+# Modificações em relação à CC-2026-2 original (sem adição de novos terminais):
+# 1. IFSTAT exige bloco { STATELIST } no ramo if, e ELSEPART aceita { STATELIST } ou
+#    outro IFSTAT (else if), eliminando o conflito de dangling else para manter LL(1).
+# 2. PARAMLIST e PARAMLISTCALL não aceitam vírgula final pendente.
 
 from afds import (
     afd_ident,
@@ -49,7 +55,7 @@ class Lexer:
         novas_linhas = trecho.count('\n')
         self.linha += novas_linhas
         if novas_linhas > 0:
-            self.coluna = 1
+            self.coluna = tamanho - trecho.rfind('\n')
         else:
             self.coluna += tamanho
 

@@ -537,7 +537,10 @@ class TestSaidaCLI(unittest.TestCase):
     def test_saida_valida(self):
         _, codigo, tokens, tabela = CASOS_VALIDOS[0]
         resultado = self.executa_cli(codigo)
-        esperado = '\n'.join(tokens + [''] + formata_tabela(tabela)) + '\n'
+        esperado = (
+            '\n'.join(['Tokens:'] + tokens + ['', 'Tabela de símbolos:'] + formata_tabela(tabela))
+            + '\n'
+        )
 
         self.assertEqual(resultado.returncode, 0)
         self.assertEqual(resultado.stdout, esperado)
@@ -548,7 +551,7 @@ class TestSaidaCLI(unittest.TestCase):
         self.assertEqual(resultado.returncode, 0)
         self.assertEqual(
             resultado.stdout,
-            "INT_CONSTANT('1')\nOPERADOR_1CHAR('+')\nINT_CONSTANT('2')\nOPERADOR_1CHAR(';')\n\n",
+            "Tokens:\nINT_CONSTANT('1')\nOPERADOR_1CHAR('+')\nINT_CONSTANT('2')\nOPERADOR_1CHAR(';')\n\nTabela de símbolos:\n(vazia)\n",
         )
 
     def test_saida_erro(self):
@@ -569,6 +572,15 @@ class TestSaidaCLI(unittest.TestCase):
             "Erro léxico: linha 1, coluna 5: string não fechada\n",
         )
 
+    def test_saida_erro_string_nao_fechada_antes_de_quebra(self):
+        resultado = self.executa_cli('print "ola;\nprint "mundo";\n')
+
+        self.assertEqual(resultado.returncode, 1)
+        self.assertEqual(
+            resultado.stdout,
+            "Erro léxico: linha 1, coluna 7: string não fechada\n",
+        )
+
     def test_arquivo_inexistente_encerra_com_falha(self):
         resultado = subprocess.run(
             [sys.executable, str(DIRETORIO_LEXER / 'main.py'), 'arquivo_inexistente.lcc'],
@@ -577,8 +589,8 @@ class TestSaidaCLI(unittest.TestCase):
             cwd=DIRETORIO_LEXER,
         )
 
-        self.assertNotEqual(resultado.returncode, 0)
-        self.assertIn('FileNotFoundError', resultado.stderr)
+        self.assertEqual(resultado.returncode, 2)
+        self.assertIn('Não foi possível abrir o arquivo', resultado.stdout)
 
 
 if __name__ == '__main__':

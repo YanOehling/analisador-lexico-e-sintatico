@@ -64,8 +64,8 @@ Os tokens são exatamente os **37 símbolos terminais** da gramática CC-2026-2 
 
 > **Observações léxicas importantes:**
 > - Na gramática oficial (`REQUISITOS-TRABALHO.pdf`, pp. 5–6), os terminais não-triviais já possuem *underscore* (`int_constant`, `float_constant`, `string_constant`).
-> - A linguagem CC-2026-2 **não define comentários** (`#`, `//`, `/* */`). Portanto, os programas `.lcc` não devem conter comentários, salvo se o grupo optar por adicioná-los e documentar a modificação nos cabeçalhos do AL e do AS.
-> - **Decisões léxicas em aberto:** (a) permitir ou não `_` em `ident`; (b) suportar ou não escape `\"` em `string_constant`; (c) emitir diretamente os nomes dos terminais no `Lexer` (alinhado aos slides e à p. 5 do enunciado) em vez de `KEYWORD`/`OPERADOR_1CHAR`/`OPERADOR_2CHAR`.
+> - A linguagem definida pelo grupo segue a CC-2026-2 **sem comentários** (`#`, `//`, `/* */`) e **sem `_` em `ident`**. Os programas `.lcc` não devem conter comentários.
+> - **Itens em avaliação para a Fase 3:** (a) suportar ou não escape `\"` em `string_constant`; (b) emitir diretamente os nomes dos terminais no `Lexer` (eliminando `KEYWORD`/`OPERADOR_1CHAR`/`OPERADOR_2CHAR` e `adaptar_tokens`).
 
 ---
 
@@ -99,12 +99,12 @@ Os tokens são exatamente os **37 símbolos terminais** da gramática CC-2026-2 
 ### 3.5 Estado Atual do Código (`analise_lexica/`)
 | Arquivo | Status | Pendências conhecidas |
 |---|---|---|
-| `afds.py` | **Implementado (com ajustes pendentes)** | `afd_string` ainda permite `\n` dentro de string; `afd_operador_2char` e `afd_newline` fazem fatiamento de 2 chars em vez de transições de estado 1-a-1; `afd_string`/`afd_operador_*` sem variável `estado`. |
-| `lexer.py` | **Implementado (com bugs/gargalo)** | Bug em `_avanca_posicao` (zera `coluna = 1` após lexema multilinha); gargalo $O(N^2)$ em `_reconhece_proximo_token` (`self.codigo[self.posicao:]` copia o sufixo a cada token e testa todos os 8 AFDs). |
-| `main.py` | **Implementado (com ajuste pendente)** | `ARQUIVO_PADRAO` aponta para `codigos_fonte/codigo_teste_sintatica.txt` (arquivo movido para `codigos_fonte/testes/codigo_teste_lexica.txt`); falta tratar `OSError` e rotular seções da saída. |
+| `afds.py` | **Implementado (Fase 1 concluída)** | Fase 3: converter `afd_operador_2char`, `afd_operador_1char`, `afd_string` e `afd_newline` para leitura caractere por caractere com variável `estado`; limpeza de docstrings repetitivas na Fase 4. |
+| `lexer.py` | **Implementado (Fase 1 concluída)** | Fase 3: eliminar gargalo $O(N^2)$ em `_reconhece_proximo_token` (`self.codigo[self.posicao:]` copia o sufixo a cada token e testa todos os 8 AFDs). |
+| `main.py` | **Implementado (Fase 1 concluída)** | Exige `<arquivo.lcc>`, trata `OSError`, rotula `Tokens:` e `Tabela de símbolos:`. |
 
-> **Tipos emitidos atualmente pelo `Lexer`:** `IDENT`, `KEYWORD`, `INT_CONSTANT`, `FLOAT_CONSTANT`, `STRING`, `OPERADOR_1CHAR`, `OPERADOR_2CHAR` (`WHITESPACE` e `NEWLINE` são filtrados). `.` e `!` isolados geram `ErroLexico`.
-> **Observação:** a pasta `analise_lexica/testes/` está no `.gitignore` (não é versionada no repositório).
+> **Tipos emitidos atualmente pelo `Lexer`:** `IDENT`, `KEYWORD`, `INT_CONSTANT`, `FLOAT_CONSTANT`, `STRING`, `OPERADOR_1CHAR`, `OPERADOR_2CHAR` (`WHITESPACE` e `NEWLINE` são filtrados). `.` e `!` isolados e strings com quebra de linha ou não fechadas geram `ErroLexico`.
+> **Observação:** a pasta `analise_lexica/testes/` está no `.gitignore` (não é versionada no repositório); localmente conta com 66 testes `unittest` passando.
 
 ---
 
@@ -167,20 +167,24 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 - **Qual é o símbolo não-terminal mais à esquerda de $\alpha$**;
 - **Qual é o token atual da entrada** (e linha/coluna para clareza).
 
-### 4.5 Estado Atual do Código (`analise_sintatica/`)
-| Arquivo | Status | Pendências conhecidas |
+### 4.5 Estado Atual do Código (`analise_sintatica/` e `main.py`)
+| Arquivo | Status | Observações / pendências |
 |---|---|---|
-| `gramatica.py` | **Implementado** | Usa `ATTRIBSTAT` (PDF: `ATRIBSTAT` — opcional alinhar nome); herdou da BNF literal a aceitação de vírgula final em `PARAMLIST`/`PARAMLISTCALL` (`int x,`); sem comentários explicando as fatorações; decisão do *dangling else* em aberto. |
-| `analisador_sintatico.py` | **Implementado (com ajustes pendentes)** | Bug teórico em `verificar_teorema_ll1` (L131 subtrai `{EPSILON}` na Condição 1, contrariando `slides_4`, p. 20); cabeçalho (L5–7) cita incorretamente que o enunciado usa `int constant` sem underscore; `verificar_teorema_ll1` roda mesmo fora de `--relatorio`. |
-| `main.py` | **Quebrado (correção prioritária)** | L11 faz `from analise_lexica.lexer import ErroLexico, Lexer` com `../analise_lexica` no `sys.path`, causando `ModuleNotFoundError: No module named 'analise_lexica'` ao executar `python3 analise_sintatica/main.py <arquivo.lcc>`. |
+| `analise_sintatica/gramatica.py` | **Implementado (LL(1) estrito)** | 39 não-terminais, 37 terminais, `ATRIBSTAT` alinhado ao PDF, comentários nos pontos-chave de fatoração, 0 violações no teorema LL(1). |
+| `analise_sintatica/analisador_sintatico.py` | **Implementado (Fase 1 concluída)** | Tabela de 226 entradas sem colisões (`CONFLITOS_PERMITIDOS` removido); `verificar_teorema_ll1` corrigido na Condição 1; `--relatorio` comprova LL(1). Fase 3: pré-reversão das produções e mover `verificar_teorema_ll1` para fora do caminho quente. |
+| `analise_sintatica/main.py` | **Implementado (Fase 1 concluída)** | `import` corrigido (`from lexer import ...`), sem `# noqa`; executa `python3 analise_sintatica/main.py <arquivo.lcc>` de qualquer diretório. |
+| `main.py` (raiz) | **Implementado (Fase 1 concluída)** | Ponto de entrada unificado: `python3 main.py <arquivo.lcc>` roda AL uma única vez, imprime tokens + tabela de símbolos e passa os tokens direto ao AS no mesmo processo. |
 
-### 4.6 Decisões de Gramática e Arquitetura em Aberto
-1. ***Dangling else* (`IFSTAT` / `ELSEPART`):**
-   - A gramática original é ambígua e gera violação da Condição 2 do Teorema LL(1) em `M[ELSEPART, else]`.
-   - Atualmente, `analisador_sintatico.py` permite explicitamente apenas `CONFLITOS_PERMITIDOS = {("ELSEPART", "else")}` e resolve associando `else` ao `if` mais próximo (convenção clássica de C/Java e `slides_2`, p. 16), mantendo 100% de compatibilidade com programas CC-2026-2.
-   - **Atenção:** como o enunciado exige que a gramática **esteja em LL(1)** (e autoriza adicionar terminais justamente por isso), o grupo deve confirmar se mantém essa resolução na tabela ou se altera a linguagem (ex.: adicionar `endif` ou exigir `{ STATELIST }` no `if`) para atingir 0 violações no teorema LL(1).
-2. **Vírgula final em `PARAMLIST` / `PARAMLISTCALL`:** decidir se mantém a equivalência estrita à BNF literal (que aceita `def f(int x,)`) ou se proíbe vírgula pendente.
-3. **Contrato de CLI e entrada única (`Makefile` + $T_3$):** decidir se haverá um ponto de entrada único (rodando AL uma vez, imprimindo tokens/tabela e seguindo direto para o AS no mesmo processo) ou dois alvos/scripts separados. Evitar rodar o lexer duas vezes é relevante para $T_3$.
+### 4.6 Modificações Fechadas na Linguagem LCC-2026-2 (Documentadas nos Cabeçalhos do AL e do AS)
+1. **Eliminação do *dangling else* sem novos terminais (`IFSTAT` / `ELSEPART` / `ELSETARGET`):**
+   - `IFSTAT -> if ( EXPRESSION ) { STATELIST } ELSEPART`
+   - `ELSEPART -> else ELSETARGET | ε`
+   - `ELSETARGET -> { STATELIST } | IFSTAT`
+   - Garante suporte a `if (...) { ... }`, `else { ... }` e `else if (...) { ... }` com **0 violações** no Teorema LL(1) e **0 colisões** na tabela (226 entradas), sem introduzir novos terminais.
+2. **Proibição de vírgula final pendente (`PARAMLIST` / `PARAMLISTCALL`):**
+   - `PARAMLIST1 -> , TYPE ident PARAMLIST1 | ε` e `PARAMLISTCALL1 -> , ident PARAMLISTCALL1 | ε` rejeitam listas terminadas em vírgula (ex.: `def f(int a,)`).
+3. **CC-2026-2 pura no léxico:** sem `_` em `ident` e sem comentários (`#`/`//`).
+4. **Contrato de CLI definido:** `python3 main.py <arquivo.lcc>` executa AL + AS em um único processo (base para o `Makefile` e $T_3$), mantendo `analise_lexica/main.py` e `analise_sintatica/main.py` funcionais isoladamente.
 
 ---
 
@@ -213,12 +217,12 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 ### 7.1 Fase 1 — Correções Prévias (antes dos `.lcc` e do `Makefile`)
 | Item | Status | Arquivo(s) |
 |---|---|---|
-| Corrigir `import` quebrado (`ModuleNotFoundError`) | **Pendente (Crítico)** | `analise_sintatica/main.py` |
-| Fechar decisões da linguagem (*dangling else*, `_`/comentários, vírgula final) | **Pendente** | `gramatica.py`, `afds.py`, `analisador_sintatico.py` |
-| Corrigir `afd_string` (rejeitar `\n`) e `_avanca_posicao` (coluna correta) | **Pendente** | `analise_lexica/afds.py`, `analise_lexica/lexer.py` |
-| Corrigir `ARQUIVO_PADRAO`, `OSError` e clareza da saída do AL | **Pendente** | `analise_lexica/main.py` |
-| Corrigir Condição 1 em `verificar_teorema_ll1` (remover `- {EPSILON}`) | **Pendente** | `analise_sintatica/analisador_sintatico.py` |
-| Definir contrato de execução (CLI unificado vs. dois comandos) | **Pendente** | `main.py` / `analise_*/main.py` |
+| Corrigir `import` quebrado (`ModuleNotFoundError`) e remover `# noqa` | **Concluído** | `analise_sintatica/main.py` |
+| Fechar decisões da linguagem (chaves obrigatórias no `if`/`else` → LL(1) estrito, sem `_`/comentários, sem vírgula final) e detalhar nos cabeçalhos do AL e do AS | **Concluído** | `gramatica.py`, `analisador_sintatico.py`, `afds.py`, `lexer.py` |
+| Corrigir `afd_string` (rejeitar `\n`/`\r`) e `_avanca_posicao` (coluna correta) | **Concluído** | `analise_lexica/afds.py`, `analise_lexica/lexer.py` |
+| Corrigir `ARQUIVO_PADRAO`, `OSError` e clareza da saída do AL | **Concluído** | `analise_lexica/main.py` |
+| Corrigir Condição 1 em `verificar_teorema_ll1` (remover `- {EPSILON}`) | **Concluído** | `analise_sintatica/analisador_sintatico.py` |
+| Definir e criar CLI unificado (`python3 main.py <arquivo.lcc>`) | **Concluído** | `main.py` |
 
 ### 7.2 Fase 2 — Entregáveis Obrigatórios ($T = 0$ se faltarem)
 | Item | Status | Arquivo(s) |
@@ -238,7 +242,7 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 ### 7.4 Fase 4 — Acabamento, Testes e Entrega Final
 | Item | Status | Arquivo(s) |
 |---|---|---|
-| Limpeza de estilo, cabeçalhos sincronizados (corrigir nota de `int_constant`) e comentários em `gramatica.py` | **Pendente** | Todos os `.py` |
+| Limpeza de estilo restante (docstrings repetitivas e `# continua em estado` em `afds.py`, uniformização de aspas) | **Pendente** | `analise_lexica/` |
 | Converter quebras de linha de `CRLF` para `LF` e testar em Linux / Python 3.11.2 sem warnings | **Pendente** | Todos os arquivos |
 | Suíte de testes de regressão (entradas válidas, erros léxicos e erros sintáticos) | **Pendente** | Local / testes |
 | `README.md` completo com instruções de execução | **Stub de 1 linha** | `README.md` |

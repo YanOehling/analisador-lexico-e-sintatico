@@ -1,15 +1,11 @@
 # Grupo V — Gabriel Pessi, Vitor Schweitzer, Yan Oehling
-# Analisador sintático preditivo (LL(1)) para a linguagem LCC-2026-2.
+# Analisador sintático preditivo LL(1) para a linguagem LCC-2026-2.
 #
-# Observações sobre a gramática (ver gramatica.py):
-# - Os terminais não-triviais são escritos como int_constant, float_constant e
-#   string_constant (equivalentes a int constant, float constant e string constant
-#   do enunciado).
-# - Dangling else: a regra IFSTAT -> if ( EXPRESSION ) STATEMENT (else STATEMENT)?
-#   da gramática original é ambígua. O conflito resultante em M[ELSEPART, else]
-#   é resolvido associando o else ao if mais próximo (mesma convenção de C/Java),
-#   isto é, M[ELSEPART, else] = ELSEPART -> else STATEMENT. Esta é a única
-#   colisão da tabela (CONFLITOS_PERMITIDOS); a linguagem aceita não foi alterada.
+# Modificações em relação à CC-2026-2 original (ver gramatica.py):
+# 1. IFSTAT exige bloco { STATELIST } no ramo if, e ELSEPART aceita { STATELIST } ou
+#    outro IFSTAT (else if), eliminando a ambiguidade do dangling else para manter a
+#    gramática estritamente LL(1) sem novos terminais.
+# 2. PARAMLIST e PARAMLISTCALL não aceitam vírgula final pendente.
 
 import sys
 
@@ -17,17 +13,18 @@ from gramatica import GRAMATICA_TEXTO, SIMBOLO_INICIAL
 
 EPSILON = "ε"
 FIM = "$"
-CONFLITOS_PERMITIDOS = {("ELSEPART", "else")}
+
 
 class ErroGramatica(Exception):
-    """A gramática não pôde ser tabelada (colisão além das permitidas)."""
+    """A gramática não é LL(1) (colisão na tabela de reconhecimento sintático)."""
+
 
 def carregar_gramatica(texto):
     """Devolve (producoes, nao_terminais): producoes[A] = lista de alternativas (tuplas)."""
     producoes = {}
     for linha in texto.splitlines():
         linha = linha.strip()
-        if not linha:
+        if not linha or linha.startswith("#"):
             continue
         esquerda, direita = linha.split("->")
         nt = esquerda.strip()
@@ -88,13 +85,8 @@ def calcular_follow(producoes, nao_terminais, first, inicial):
 
 # Tabela de reconhecimento sintático
 def construir_tabela(producoes, nao_terminais, first, follow):
-    """Devolve (tabela, conflitos): tabela[(A, a)] = produção (tupla de símbolos).
-
-    Verifica o teorema LL(1): uma colisão em M[A, a] viola a condição de FIRST/FOLLOW.
-    Colisões fora de CONFLITOS_PERMITIDOS geram ErroGramatica.
-    """
+    """Constrói tabela[(A, a)] = produção (tupla de símbolos); levanta ErroGramatica se houver colisão."""
     tabela = {}
-    conflitos = []
     for nt, alternativas in producoes.items():
         for alt in alternativas:
             primeiros = first_de_sequencia(alt, first, nao_terminais)
@@ -103,17 +95,12 @@ def construir_tabela(producoes, nao_terminais, first, follow):
                 terminais |= follow[nt]
             for t in terminais:
                 chave = (nt, t)
-                if chave not in tabela:
-                    tabela[chave] = alt
-                    continue
-                if chave not in CONFLITOS_PERMITIDOS:
+                if chave in tabela:
                     raise ErroGramatica(
                         f"Gramática não é LL(1): colisão em M[{nt}, {t}]"
                     )
-                conflitos.append((chave, tabela[chave], alt))
-                if len(alt) > 0:  # prefere a produção não vazia (else casa com o if mais próximo)
-                    tabela[chave] = alt
-    return tabela, conflitos
+                tabela[chave] = alt
+    return tabela
 
 
 # Teorema LL(1)
@@ -128,7 +115,7 @@ def verificar_teorema_ll1(producoes, nao_terminais, first, follow):
         for i in range(len(alternativas)):
             for j in range(len(alternativas)):
                 if i < j:
-                    comum = (primeiros[i] & primeiros[j]) - {EPSILON}
+                    comum = primeiros[i] & primeiros[j]
                     if comum:
                         violacoes.append((nt, 1, i, j, comum))
                 if i != j and EPSILON in primeiros[i]:
@@ -151,7 +138,7 @@ class Analisador:
         self.violacoes_ll1 = verificar_teorema_ll1(
             self.producoes, self.nao_terminais, self.first, self.follow
         )
-        self.tabela, self.conflitos = construir_tabela(
+        self.tabela = construir_tabela(
             self.producoes, self.nao_terminais, self.first, self.follow
         )
 
@@ -227,18 +214,12 @@ def imprimir_relatorio(analisador):
     com_alternativas = sum(1 for a in analisador.producoes.values() if len(a) > 1)
     print(f"Não-terminais com mais de uma alternativa verificados: {com_alternativas}")
     if not analisador.violacoes_ll1:
-        print("Nenhuma violação: a gramática é LL(1).")
+        print("Nenhuma violação: a gramática é LL(1) e a tabela não possui colisões.")
     for nt, cond, i, j, comum in analisador.violacoes_ll1:
         alts = analisador.producoes[nt]
         fi = " ".join(alts[i]) or EPSILON
         fj = " ".join(alts[j]) or EPSILON
         print(f"VIOLAÇÃO da condição {cond} em {nt}: '{fi}' x '{fj}' compartilham {{{', '.join(sorted(comum))}}}")
-    if not analisador.conflitos:
-        print("Nenhuma colisão na tabela.")
-    for (nt, t), a, b in analisador.conflitos:
-        fa = " ".join(a) or EPSILON
-        fb = " ".join(b) or EPSILON
-        print(f"Colisão em M[{nt}, {t}]: '{fa}' x '{fb}' -> resolvida a favor da produção não vazia (else casa com o if mais próximo)")
     print(f"\n== Tabela de reconhecimento sintático ({len(analisador.tabela)} entradas) ==")
     for (nt, t) in sorted(analisador.tabela):
         alt = " ".join(analisador.tabela[(nt, t)]) or EPSILON
