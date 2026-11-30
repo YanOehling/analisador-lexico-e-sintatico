@@ -191,7 +191,7 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 ## 5. Entrega Obrigatória
 
 ### 5.1 Arquivos a Entregar (Moodle)
-1. **Arquivos-fonte do analisador léxico e do analisador sintático** (somente código entregável — não incluir `AGENTS.md`, `DOC_REQUISITOS.md`, `PLANO_ANALISE_LEXICA.md`, `make.ps1`, PDFs de apoio, `.git/` ou `__pycache__/`).
+1. **Arquivos-fonte do analisador léxico e do analisador sintático** (somente código entregável — não incluir `AGENTS.md`, `DOC_REQUISITOS.md`, `PLANO_ANALISE_LEXICA.md`, `MELHORIAS_FINAIS.md`, `make.ps1`, PDFs de apoio, `.git/` ou `__pycache__/`).
 2. **3 programas `.lcc`** (`arvore-binaria-de-busca.lcc`, `ordenacao-e-busca.lcc`, `algebra-de-matrizes.lcc`), cada um com **$\ge 100$ linhas**, sem erros léxicos e sem erros sintáticos.
 3. **`Makefile`** para compilação/interpretação/execução do AL e do AS (especificando a versão do Python 3).
 4. **`README.md`** completo com cabeçalho do grupo e instruções claras de execução de todos os programas desenvolvidos.
