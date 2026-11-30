@@ -159,13 +159,15 @@ class Analisador:
                 tipo, lexema, linha, coluna = FIM, FIM, ultima_linha, ultima_coluna
 
             if topo not in nao_terminais:
-                if topo == tipo:  # terminal casa com o token da entrada
+                if topo == tipo:
                     pilha.pop()
                     pos += 1
                     continue
                 return False, self._erro(
                     tokens, pos, pilha, tipo, lexema, linha, coluna,
-                    f"esperado '{topo}', mas veio '{tipo}'", None,
+                    f"a entrada M[{topo}, {tipo}] da tabela de reconhecimento sintático "
+                    f"está vazia (esperado '{topo}')",
+                    None,
                 )
 
             producao = tabela.get((topo, tipo))
