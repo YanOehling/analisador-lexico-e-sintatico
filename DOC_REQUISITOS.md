@@ -192,7 +192,7 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 
 ### 5.1 Arquivos a Entregar (Moodle)
 1. **Arquivos-fonte do analisador léxico e do analisador sintático** (somente código entregável — não incluir `AGENTS.md`, `DOC_REQUISITOS.md`, `PLANO_ANALISE_LEXICA.md`, PDFs de apoio, `.git/` ou `__pycache__/`).
-2. **3 programas `.lcc`** (`programa1.lcc`, `programa2.lcc`, `programa3.lcc`), cada um com **$\ge 100$ linhas**, sem erros léxicos e sem erros sintáticos.
+2. **3 programas `.lcc`** (`arvore-binaria-de-busca.lcc`, `ordenacao-e-busca.lcc`, `algebra-de-matrizes.lcc`), cada um com **$\ge 100$ linhas**, sem erros léxicos e sem erros sintáticos.
 3. **`Makefile`** para compilação/interpretação/execução do AL e do AS (especificando a versão do Python 3).
 4. **`README.md`** completo com cabeçalho do grupo e instruções claras de execução de todos os programas desenvolvidos.
 
@@ -227,9 +227,9 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 ### 7.2 Fase 2 — Entregáveis Obrigatórios ($T = 0$ se faltarem)
 | Item | Status | Arquivo(s) |
 |---|---|---|
-| `programa1.lcc` ($\ge 100$ linhas, sem erros) | **Stub inválido (2 linhas com `#`)** | `codigos_fonte/programa1.lcc` |
-| `programa2.lcc` ($\ge 100$ linhas, sem erros) | **Stub inválido (2 linhas com `#`)** | `codigos_fonte/programa2.lcc` |
-| `programa3.lcc` ($\ge 100$ linhas, sem erros) | **Stub inválido (2 linhas com `#`)** | `codigos_fonte/programa3.lcc` |
+| `arvore-binaria-de-busca.lcc` ($\ge 100$ linhas, sem erros) | **Implementado e validado** (Árvore Binária de Busca, 201 linhas, 0 erros) | `codigos_fonte/arvore-binaria-de-busca.lcc` |
+| `ordenacao-e-busca.lcc` ($\ge 100$ linhas, sem erros) | **Implementado e validado** (Bubble/Insertion Sort + Busca Binária, 218 linhas, 0 erros) | `codigos_fonte/ordenacao-e-busca.lcc` |
+| `algebra-de-matrizes.lcc` ($\ge 100$ linhas, sem erros) | **Implementado e validado** (Soma, Multiplicação, Transposta e Análise 2D, 195 linhas, 0 erros) | `codigos_fonte/algebra-de-matrizes.lcc` |
 | `Makefile` (com versão Python 3.11.2 e `LF`) | **Não criado** | `Makefile` |
 
 ### 7.3 Fase 3 — Melhorias de Nota ($T_1$, $T_2$, $T_3$)

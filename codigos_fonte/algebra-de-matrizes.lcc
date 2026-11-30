@@ -1,0 +1,195 @@
+def preencherMatrizes(float matA, float matB, int n)
+{
+    int i;
+    int j;
+    int somaIdx;
+    for (i = 0; i < n; i = i + 1) {
+        for (j = 0; j < n; j = j + 1) {
+            somaIdx = i + j;
+            if (i == j) {
+                matA[i][j] = (i + 1) * 2.0;
+                matB[i][j] = 1.5 + j * 0.5;
+            } else if (somaIdx % 2 == 0) {
+                matA[i][j] = (i + 1) + (j + 1) * 0.5;
+                matB[i][j] = (j + 1) - i * 0.25;
+            } else {
+                matA[i][j] = (i + 1) * 1.5 - j;
+                matB[i][j] = (i + j) * 0.5 + 1.0;
+            }
+        }
+    }
+    return;
+}
+
+def somarMatrizes(float matA, float matB, float matC, int n)
+{
+    int i;
+    int j;
+    for (i = 0; i < n; i = i + 1) {
+        for (j = 0; j < n; j = j + 1) {
+            matC[i][j] = matA[i][j] + matB[i][j];
+        }
+    }
+    return;
+}
+
+def multiplicarMatrizes(float matA, float matB, float matC, int n)
+{
+    int i;
+    int j;
+    int k;
+    float acumulador;
+    for (i = 0; i < n; i = i + 1) {
+        for (j = 0; j < n; j = j + 1) {
+            acumulador = 0.0;
+            for (k = 0; k < n; k = k + 1) {
+                acumulador = acumulador + matA[i][k] * matB[k][j];
+            }
+            matC[i][j] = acumulador;
+        }
+    }
+    return;
+}
+
+def transporMatriz(float origem, float transposta, int n)
+{
+    int i;
+    int j;
+    for (i = 0; i < n; i = i + 1) {
+        for (j = 0; j < n; j = j + 1) {
+            transposta[j][i] = origem[i][j];
+        }
+    }
+    return;
+}
+
+def montarIdentidade(int matId)
+{
+    int i;
+    int j;
+    for (i = 0; i < 3; i = i + 1) {
+        for (j = 0; j < 3; j = j + 1) {
+            if (i == j) {
+                matId[i][j] = 1;
+            } else {
+                matId[i][j] = 0;
+            }
+        }
+    }
+    return;
+}
+
+def analisarMatriz(float mat, int n, float resumo, int flags)
+{
+    int i;
+    int j;
+    int colSec;
+    int simetrica;
+    int triangularSup;
+    float traco;
+    float diagSec;
+    float maior;
+    float menor;
+    traco = 0.0;
+    diagSec = 0.0;
+    maior = mat[0][0];
+    menor = mat[0][0];
+    simetrica = 1;
+    triangularSup = 1;
+    for (i = 0; i < n; i = i + 1) {
+        traco = traco + mat[i][i];
+        colSec = n - 1 - i;
+        diagSec = diagSec + mat[i][colSec];
+        for (j = 0; j < n; j = j + 1) {
+            if (mat[i][j] > maior) {
+                maior = mat[i][j];
+            }
+            if (mat[i][j] < menor) {
+                menor = mat[i][j];
+            }
+            if (mat[i][j] != mat[j][i]) {
+                simetrica = 0;
+            }
+            if (i > j) {
+                if (mat[i][j] != 0.0) {
+                    triangularSup = 0;
+                }
+            }
+        }
+    }
+    resumo[0] = traco;
+    resumo[1] = diagSec;
+    resumo[2] = maior;
+    resumo[3] = menor;
+    flags[0] = simetrica;
+    flags[1] = triangularSup;
+    return;
+}
+
+def imprimirMatriz(float mat, int n)
+{
+    int i;
+    int j;
+    for (i = 0; i < n; i = i + 1) {
+        for (j = 0; j < n; j = j + 1) {
+            print mat[i][j];
+        }
+    }
+    return;
+}
+
+def principal()
+{
+    int n;
+    int identidade[3][3];
+    int flags[2];
+    int aux;
+    float matA;
+    float matB;
+    float matSoma;
+    float matProd;
+    float matTransp;
+    float resumo;
+    string classificacao;
+    print "Informe a ordem da matriz quadrada (1 a 6):";
+    read n;
+    if (n <= 0) {
+        n = 3;
+    } else if (n > 6) {
+        n = 6;
+    }
+    matA = new float[n][n];
+    matB = new float[n][n];
+    matSoma = new float[n][n];
+    matProd = new float[n][n];
+    matTransp = new float[n][n];
+    resumo = new float[4];
+    aux = montarIdentidade(identidade);
+    aux = preencherMatrizes(matA, matB, n);
+    aux = somarMatrizes(matA, matB, matSoma, n);
+    aux = multiplicarMatrizes(matA, matB, matProd, n);
+    aux = transporMatriz(matProd, matTransp, n);
+    aux = analisarMatriz(matProd, n, resumo, flags);
+    print "Matriz produto:";
+    aux = imprimirMatriz(matProd, n);
+    print "Matriz transposta:";
+    aux = imprimirMatriz(matTransp, n);
+    print "Traco da matriz produto:";
+    print resumo[0];
+    print "Soma da diagonal secundaria:";
+    print resumo[1];
+    print "Maior elemento:";
+    print resumo[2];
+    print "Menor elemento:";
+    print resumo[3];
+    classificacao = null;
+    if (flags[0] == 1) {
+        classificacao = "Matriz simetrica";
+    } else if (flags[1] == 1) {
+        classificacao = "Matriz triangular superior";
+    } else {
+        classificacao = "Matriz geral";
+    }
+    print classificacao;
+    return;
+}
