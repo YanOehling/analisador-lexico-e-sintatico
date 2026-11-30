@@ -245,7 +245,7 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 | Limpeza de estilo restante (docstrings repetitivas e `# continua em estado` em `afds.py`, uniformização de aspas) | **Pendente** | `analise_lexica/` |
 | Converter quebras de linha de `CRLF` para `LF` e testar em Linux / Python 3.11.2 sem warnings | **Pendente** | Todos os arquivos |
 | Suíte de testes de regressão (entradas válidas, erros léxicos e erros sintáticos) | **Pendente** | Local / testes |
-| `README.md` completo com instruções de execução | **Stub de 1 linha** | `README.md` |
+| `README.md` completo com instruções de execução | **Implementado (pronto para entrega)** | `README.md` |
 | `DOC_REQUISITOS.md` sincronizado com enunciado e código | **Sincronizado** | `DOC_REQUISITOS.md` |
 | Pacote final do Moodle sem arquivos internos de apoio | **Pendente** | Entrega |
 
