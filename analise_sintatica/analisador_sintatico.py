@@ -15,12 +15,13 @@ EPSILON = "ε"
 FIM = "$"
 
 
+# Colisão na tabela de reconhecimento sintático (gramática não é LL(1)).
 class ErroGramatica(Exception):
-    """A gramática não é LL(1) (colisão na tabela de reconhecimento sintático)."""
+    pass
 
 
 def carregar_gramatica(texto):
-    """Devolve (producoes, nao_terminais): producoes[A] = lista de alternativas (tuplas)."""
+    # producoes[A] = lista de alternativas (tuplas de símbolos).
     producoes = {}
     for linha in texto.splitlines():
         linha = linha.strip()
@@ -37,7 +38,7 @@ def carregar_gramatica(texto):
 
 # FIRST e FOLLOW
 def first_de_sequencia(sequencia, first, nao_terminais):
-    """FIRST de uma forma sentencial; contém EPSILON se toda a sequência anula."""
+    # Contém EPSILON se a sequência inteira anula.
     resultado = set()
     for simbolo in sequencia:
         if simbolo not in nao_terminais:
@@ -83,9 +84,8 @@ def calcular_follow(producoes, nao_terminais, first, inicial):
                         mudou = True
     return follow
 
-# Tabela de reconhecimento sintático
+# Tabela de reconhecimento sintático: tabela[(A, a)] = produção.
 def construir_tabela(producoes, nao_terminais, first, follow):
-    """Constrói tabela[(A, a)] = produção (tupla de símbolos); levanta ErroGramatica se houver colisão."""
     tabela = {}
     for nt, alternativas in producoes.items():
         for alt in alternativas:
@@ -103,12 +103,9 @@ def construir_tabela(producoes, nao_terminais, first, follow):
     return tabela
 
 
-# Teorema LL(1)
+# Teorema LL(1): (1) FIRST(ai) ∩ FIRST(aj) = ∅ para i != j;
+# (2) se ε ∈ FIRST(ai), então FIRST(aj) ∩ FOLLOW(A) = ∅ para j != i.
 def verificar_teorema_ll1(producoes, nao_terminais, first, follow):
-    """Para cada A -> a1 | a2 | ... exige:
-       (1) FIRST(ai) ∩ FIRST(aj) = ∅ para i != j;
-       (2) se ε ∈ FIRST(ai), então FIRST(aj) ∩ FOLLOW(A) = ∅ para j != i.
-    Devolve a lista de violações (nt, condição, i, j, interseção)."""
     violacoes = []
     for nt, alternativas in producoes.items():
         primeiros = [first_de_sequencia(a, first, nao_terminais) for a in alternativas]
@@ -125,10 +122,8 @@ def verificar_teorema_ll1(producoes, nao_terminais, first, follow):
     return violacoes
 
 
-# Analisador sintático
+# Analisador sintático: constrói FIRST, FOLLOW e a tabela uma única vez.
 class Analisador:
-    """Constrói FIRST, FOLLOW e a tabela uma única vez; analisa quantas entradas forem."""
-
     def __init__(self):
         self.producoes, self.nao_terminais = carregar_gramatica(GRAMATICA_TEXTO)
         self.first = calcular_first(self.producoes, self.nao_terminais)
@@ -141,13 +136,22 @@ class Analisador:
         self.tabela = construir_tabela(
             self.producoes, self.nao_terminais, self.first, self.follow
         )
+        # Cópia da tabela com cada produção já revertida, para empilhar direto
+        # em analisar() sem repetir reversed(produção) a cada derivação.
+        # self.tabela continua na ordem natural (usada por imprimir_relatorio).
+        self._tabela_revertida = {
+            chave: tuple(reversed(producao)) for chave, producao in self.tabela.items()
+        }
 
     def analisar(self, tokens):
-        """Devolve (True, mensagem_de_sucesso) ou (False, mensagem_de_erro)."""
-        tabela = self.tabela
+        tabela = self._tabela_revertida
         nao_terminais = self.nao_terminais
         n = len(tokens)
-        ultima_linha, ultima_coluna = (tokens[-1][2], tokens[-1][3]) if n else (1, 1)
+        if n:
+            ultima_linha = tokens[-1][2]
+            ultima_coluna = tokens[-1][3] + len(tokens[-1][1])
+        else:
+            ultima_linha, ultima_coluna = 1, 1
 
         pilha = [FIM, SIMBOLO_INICIAL]
         pos = 0
@@ -178,12 +182,12 @@ class Analisador:
                     topo,
                 )
             pilha.pop()
-            pilha.extend(reversed(producao))
+            pilha.extend(producao)
 
         return True, "Análise sintática concluída com sucesso: a entrada pertence a LCC-2026-2."
 
+    # Monta a mensagem: forma sentencial α, não-terminal mais à esquerda e token.
     def _erro(self, tokens, pos, pilha, tipo, lexema, linha, coluna, motivo, nt_esquerda):
-        """Monta a mensagem: forma sentencial α, não-terminal mais à esquerda e token."""
         prefixo = " ".join(t[0] for t in tokens[:pos])
         resto = [s for s in reversed(pilha) if s != FIM]
         alfa = (prefixo + " " + " ".join(resto)).strip()
@@ -215,9 +219,10 @@ def imprimir_relatorio(analisador):
     print("Condição 2: se ε ∈ FIRST(ai), então FIRST(aj) ∩ FOLLOW(A) = ∅ para j != i.")
     com_alternativas = sum(1 for a in analisador.producoes.values() if len(a) > 1)
     print(f"Não-terminais com mais de uma alternativa verificados: {com_alternativas}")
-    if not analisador.violacoes_ll1:
+    violacoes_ll1 = analisador.violacoes_ll1
+    if not violacoes_ll1:
         print("Nenhuma violação: a gramática é LL(1) e a tabela não possui colisões.")
-    for nt, cond, i, j, comum in analisador.violacoes_ll1:
+    for nt, cond, i, j, comum in violacoes_ll1:
         alts = analisador.producoes[nt]
         fi = " ".join(alts[i]) or EPSILON
         fj = " ".join(alts[j]) or EPSILON

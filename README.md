@@ -7,7 +7,7 @@ Analisador léxico e analisador sintático preditivo LL(1) para a linguagem LCC-
 ## Requisitos
 
 - Linux/Unix
-- Python 3 compatível com 3.11.2 (apenas biblioteca padrão, sem dependências externas)
+- Python 3 compatível com 3.11.2 (apenas biblioteca padrão)
 
 ## Compilação e Execução com o Makefile
 
@@ -18,9 +18,11 @@ make                                       # compila/verifica os módulos
 make executar ARQ=<caminho/arquivo.lcc>    # executa AL e AS juntos (entrada única)
 make lexico ARQ=<caminho/arquivo.lcc>      # executa apenas o analisador léxico
 make sintatico ARQ=<caminho/arquivo.lcc>   # executa apenas o analisador sintático
-make limpar                                # remove caches 
+make desempenho                            # roda o benchmark T3 (100x por programa)
+make testes                                # roda as suites de testes do AL e do AS
+make pacote                                # gera o .zip de entrega (sem arquivos internos de apoio)
+make limpar                                # remove caches e o pacote gerado
 ```
-
 - Exemplo com caminho externo: `make executar ARQ=/tmp/arvore-binaria-de-busca.lcc`
 - Para especificar o binário do Python: `make PYTHON=python3.11 executar ARQ=<arquivo.lcc>`
 - Para inspecionar a gramática LL(1), os conjuntos First/follow, a verificação pelo teorema e a tabela sintática:

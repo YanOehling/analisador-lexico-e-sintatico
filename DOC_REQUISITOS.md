@@ -235,19 +235,30 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 ### 7.3 Fase 3 — Melhorias de Nota ($T_1$, $T_2$, $T_3$)
 | Item | Status | Arquivo(s) |
 |---|---|---|
-| AFDs 100% caractere por caractere com estados (`operador_2char`, `operador_1char`, `string`, `newline`) | **Pendente** | `analise_lexica/afds.py` |
-| Avaliar emissão direta dos nomes dos terminais no `Lexer` (eliminar `adaptar_tokens`) | **Pendente** | `analise_lexica/lexer.py`, `analise_sintatica/main.py` |
-| Otimização $T_3$: eliminar slicing $O(N^2)$ no `Lexer`, despacho pelo 1º caractere, tuplas, pré-reversão na tabela e I/O em bloco | **Pendente** | `analise_lexica/`, `analise_sintatica/` |
+| AFDs 100% caractere por caractere com estados (`operador_2char`, `operador_1char`, `string`, `newline`) | **Concluído** — equivalência validada por força bruta (até 781 strings por AFD) e pelos 66 testes locais | `analise_lexica/afds.py` |
+| Coluna de erro em EOF prematuro (era a coluna de início do último token; agora é `coluna + len(lexema)`, coerente com `_avanca_posicao`) | **Concluído** | `analise_sintatica/analisador_sintatico.py` |
+| Avaliar emissão direta dos nomes dos terminais no `Lexer` (eliminar `adaptar_tokens`) — tentado 2x: (1) tokens viram tupla, quebra 15 testes de `test_analise_lexica.py` que dependem de `token['tipo']`/`token['lexema']`; (2) tupla + ajuste mecânico das 104 strings de expectativa do teste (testado e validado, 66/66 passando) — em ambos os casos o grupo decidiu **não seguir adiante** e manter o `Lexer` devolvendo dict + `adaptar_tokens` duplicado nos 3 `main.py`, para não alterar o contrato de saída testado do AL | **Não será feito** (decisão do grupo) | `analise_lexica/lexer.py` |
+| Otimização $T_3$ — despacho de AFD pelo 1º caractere no `Lexer` (evita testar os 8 AFDs por token) | **Concluído** | `analise_lexica/lexer.py` |
+| Otimização $T_3$ — remover slice redundante em `_avanca_posicao` (reaproveita o lexema já cortado) | **Concluído** | `analise_lexica/lexer.py` |
+| Otimização $T_3$ — adiar `verificar_teorema_ll1` para `property` (só roda no `--relatorio`) | **Revertido** — o grupo decidiu que o teorema deve **sempre** ser verificado, mesmo fora do `--relatorio`; `violacoes_ll1` voltou a ser calculado eagerly em `__init__` | `analise_sintatica/analisador_sintatico.py` |
+| Otimização $T_3$ — `python3 -S` (pula o módulo `site` no startup) nos alvos do `Makefile` e no benchmark | **Concluído** | `Makefile`, `desempenho/benchmark.py` |
+| Otimização $T_3$ — tabela pré-revertida (`self._tabela_revertida`), elimina `reversed(produção)` a cada derivação do parser; `self.tabela` (ordem natural) preservada para o `--relatorio` | **Concluído** — medido ~43% mais rápido no `analisar()` isolado (0,71 ms → 0,40 ms) | `analise_sintatica/analisador_sintatico.py` |
+| Slicing $O(N)$ por token no `Lexer` (`self.codigo[self.posicao:]` a cada chamada) — tentado com janela limitada (`TAMANHO_JANELA`), revertido e **descartado**: sem ganho mensurável nos `.lcc` de entrega (pequenos demais) e adiciona complexidade; o ganho só aparece em arquivos bem maiores (~16× em ~1M de caracteres, medido) | **Não será feito** (decisão do grupo) | `analise_lexica/lexer.py` |
+| Otimização $T_3$ — resultado medido no conjunto (despacho por caractere + `-S` + tabela pré-revertida): ~17,5 ms → ~12,9 ms de média geral (`make desempenho`), ~26% mais rápido | **Concluído** | `desempenho/benchmark.py` |
 
 ### 7.4 Fase 4 — Acabamento, Testes e Entrega Final
 | Item | Status | Arquivo(s) |
 |---|---|---|
-| Limpeza de estilo restante (docstrings repetitivas e `# continua em estado` em `afds.py`, uniformização de aspas) | **Pendente** | `analise_lexica/` |
-| Converter quebras de linha de `CRLF` para `LF` e testar em Linux / Python 3.11.2 sem warnings | **Pendente** | Todos os arquivos |
-| Suíte de testes de regressão (entradas válidas, erros léxicos e erros sintáticos) | **Pendente** | Local / testes |
+| Limpeza de docstrings repetitivas e `# continua em estado` em `afds.py` | **Concluído** | `analise_lexica/afds.py` |
+| Uniformização de aspas (simples -> duplas, padrão já majoritário no projeto) | **Concluído** | `analise_lexica/lexer.py`, `analise_lexica/afds.py` |
+| Newline final faltando em 3 arquivos de `analise_sintatica/` | **Concluído** | `analise_sintatica/gramatica.py`, `analisador_sintatico.py`, `main.py` |
+| Converter quebras de linha de `CRLF` para `LF` | **Já resolvido** (nenhum `\r` encontrado nos `.py` ao conferir) | Todos os arquivos |
+| Testar em Linux / Python 3.11.2 sem warnings | **Parcial** — testado exaustivamente em Linux nesta sessão, mas com Python 3.13.3 local (não 3.11.2 exato) | Todos os arquivos |
+| Suíte de testes de regressão do AS e do `main.py` (gramática LL(1) sem colisões, 3 `.lcc` de entrega aceitos, 6 casos de erro sintático — if sem chaves, vírgula final em def/call, token inesperado, EOF prematuro, tokens extras após o programa — e saída via CLI de `analise_sintatica/main.py` e `main.py`) | **Concluído** — 11 testes locais, `make testes` ou `./analise_sintatica/testes/executar_testes.sh` | `analise_sintatica/testes/test_analise_sintatica.py` |
 | `README.md` completo com instruções de execução | **Implementado (pronto para entrega)** | `README.md` |
 | `DOC_REQUISITOS.md` sincronizado com enunciado e código | **Sincronizado** | `DOC_REQUISITOS.md` |
-| Pacote final do Moodle sem arquivos internos de apoio | **Pendente** | Entrega |
+| Script de benchmark $T_3$ (100 execuções por `.lcc`, média/desvio/mín/máx em ms) | **Implementado** — `make desempenho` ou `./desempenho/benchmark.sh` | `desempenho/benchmark.py`, `desempenho/benchmark.sh` |
+| Pacote final do Moodle sem arquivos internos de apoio | **Implementado** — `make pacote` gera o `.zip` com só `Makefile`, `README.md`, `main.py`, AL e AS (sem `testes/`/`__pycache__`) e os 3 `.lcc` (sem `codigos_fonte/testes/`); testado extraindo e rodando isolado | `Makefile` (alvo `pacote`) |
 
 ---
 

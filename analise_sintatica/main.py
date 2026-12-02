@@ -20,7 +20,6 @@ TERMINAL_POR_TIPO = {
 }
 
 def adaptar_tokens(tokens_lexico):
-    """Converte os tokens do Lexer (dicts) em tuplas (terminal, lexema, linha, coluna)."""
     resultado = []
     for token in tokens_lexico:
         tipo = token["tipo"]
@@ -29,7 +28,6 @@ def adaptar_tokens(tokens_lexico):
     return resultado
 
 def analisar_codigo(codigo, analisador):
-    """Executa léxico e sintático. Devolve (código_de_saída, mensagem)."""
     try:
         tokens = Lexer(codigo).tokens()
     except ErroLexico as erro:

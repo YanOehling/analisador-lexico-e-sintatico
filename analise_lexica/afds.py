@@ -8,19 +8,13 @@
 
 
 def _eh_letra(char):
-    return 'A' <= char <= 'Z' or 'a' <= char <= 'z'
-
+    return "A" <= char <= "Z" or "a" <= char <= "z"
 
 def _eh_digito(char):
-    return '0' <= char <= '9'
+    return "0" <= char <= "9"
 
 
 def afd_ident(possivel_lexema):
-    """Reconhece identificadores: inicia com letra ASCII, seguida por letras/dígitos ASCII.
-
-    Padrão: estado 0 (esperando primeira letra) -> estado 1 (reconhecendo).
-    Retorna o tamanho do lexema se aceito, None caso contrário.
-    """
     estado = 0
     for pos, char in enumerate(possivel_lexema):
         if estado == 0:
@@ -39,58 +33,60 @@ def afd_ident(possivel_lexema):
 
 
 def afd_whitespace(possivel_lexema):
-    """Reconhece espaços em branco: espaço, tabulação e carriage return.
-
-    Padrão: estado 0 -> estado 1 (dentro de espaços).
-    Retorna o tamanho do lexema se aceito, None caso contrário.
-    """
     estado = 0
     for pos, char in enumerate(possivel_lexema):
         if estado == 0:
-            if char in (' ', '\t', '\r'):
+            if char in (" ", "\t", "\r"):
                 estado = 1
             else:
                 return None
         elif estado == 1:
-            if char in (' ', '\t', '\r'):
-                pass  # continua em estado 1
-            else:
+            if char not in (" ", "\t", "\r"):
                 return pos
     if estado == 1:
         return len(possivel_lexema)
     return None
 
-
 def afd_newline(possivel_lexema):
-    """Reconhece quebras de linha LF e CRLF (uma ou mais).
-
-    Padrão: estado 0 -> estado 1 (dentro de quebra).
-    Retorna o tamanho do lexema se aceito, None caso contrário.
-    """
     estado = 0
-    pos = 0
-    while pos < len(possivel_lexema):
-        if possivel_lexema[pos] == '\r' and possivel_lexema[pos:pos + 2] == '\r\n':
-            estado = 1
-            pos += 2
-        elif possivel_lexema[pos] == '\n':
-            estado = 1
-            pos += 1
+    pos_r_pendente = 0
+    for pos, char in enumerate(possivel_lexema):
+        if estado == 0:
+            if char == "\r":
+                estado = 2
+            elif char == "\n":
+                estado = 1
+            else:
+                return None
         elif estado == 1:
-            return pos
-        else:
-            return None
+            if char == "\r":
+                # \r pendente: se não vier \n em seguida, "recua" para pos_r_pendente
+                # (a quebra já confirmada antes dele continua válida).
+                estado = 3
+                pos_r_pendente = pos
+            elif char == "\n":
+                estado = 1
+            else:
+                return pos
+        elif estado == 2:
+            if char == "\n":
+                estado = 1
+            else:
+                return None
+        elif estado == 3:
+            if char == "\n":
+                estado = 1
+            else:
+                return pos_r_pendente
+
     if estado == 1:
         return len(possivel_lexema)
+    if estado == 3:
+        return pos_r_pendente
     return None
 
 
 def afd_int_constant(possivel_lexema):
-    """Reconhece literais inteiros (sequência de dígitos ASCII).
-
-    Padrão: estado 0 (esperando primeiro dígito) -> estado 1 (reconhecendo).
-    Retorna o tamanho do lexema se aceito, None caso contrário.
-    """
     estado = 0
     for pos, char in enumerate(possivel_lexema):
         if estado == 0:
@@ -99,9 +95,7 @@ def afd_int_constant(possivel_lexema):
             else:
                 return None
         elif estado == 1:
-            if _eh_digito(char):
-                pass  # continua em estado 1
-            else:
+            if not _eh_digito(char):
                 return pos
     if estado == 1:
         return len(possivel_lexema)
@@ -109,12 +103,6 @@ def afd_int_constant(possivel_lexema):
 
 
 def afd_float_constant(possivel_lexema):
-    """Reconhece literais flutuantes (dígitos ASCII, ponto, dígitos ASCII).
-
-    Estados: 0 (início) -> 1 (dígitos antes do ponto) -> 2 (ponto lido) ->
-             3 (dígitos após o ponto).
-    Retorna o tamanho do lexema se aceito, None caso contrário.
-    """
     estado = 0
     for pos, char in enumerate(possivel_lexema):
         if estado == 0:
@@ -124,8 +112,8 @@ def afd_float_constant(possivel_lexema):
                 return None
         elif estado == 1:
             if _eh_digito(char):
-                pass  # continua em estado 1
-            elif char == '.':
+                pass
+            elif char == ".":
                 estado = 2
             else:
                 return None
@@ -135,47 +123,46 @@ def afd_float_constant(possivel_lexema):
             else:
                 return None
         elif estado == 3:
-            if _eh_digito(char):
-                pass  # continua em estado 3
-            else:
+            if not _eh_digito(char):
                 return pos
     if estado == 3:
         return len(possivel_lexema)
     return None
 
-
 def afd_string(possivel_lexema):
-    """Reconhece string_constant entre aspas duplas na mesma linha."""
-    if not possivel_lexema or possivel_lexema[0] != '"':
-        return None
-    for i in range(1, len(possivel_lexema)):
-        char = possivel_lexema[i]
-        if char == '"':
-            return i + 1
-        if char in ('\n', '\r'):
-            return None
+    estado = 0
+    for pos, char in enumerate(possivel_lexema):
+        if estado == 0:
+            if char != '"':
+                return None
+            estado = 1
+        elif estado == 1:
+            if char == '"':
+                return pos + 1
+            if char in ("\n", "\r"):
+                return None
     return None
 
 
 def afd_operador_1char(possivel_lexema):
-    """Reconhece operadores de um caractere.
-
-    Conjunto: + - * / % = < > ( ) { } [ ] , ;
-    """
-    simbolos = '+-*/%=<>(){}[];,'
-    if possivel_lexema and possivel_lexema[0] in simbolos:
-        return 1
+    simbolos = "+-*/%=<>(){}[];,"
+    estado = 0
+    for char in possivel_lexema:
+        if estado == 0:
+            return 1 if char in simbolos else None
     return None
 
 
 def afd_operador_2char(possivel_lexema):
-    """Reconhece operadores de dois caracteres.
-
-    Conjunto: <= >= == !=
-    """
-    if len(possivel_lexema) >= 2:
-        dois = possivel_lexema[:2]
-        if dois in ('<=', '>=', '==', '!='):
-            return 2
+    estado = 0
+    for pos, char in enumerate(possivel_lexema):
+        if estado == 0:
+            if char in ("<", ">", "=", "!"):
+                estado = 1
+            else:
+                return None
+        elif estado == 1:
+            if char == "=":
+                return pos + 1
+            return None
     return None
-
