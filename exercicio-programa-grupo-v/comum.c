@@ -16,12 +16,31 @@ char *ler_arquivo(const char *caminho) {
         return NULL;
     }
 
-    fseek(arquivo, 0, SEEK_END);
+    if (fseek(arquivo, 0, SEEK_END) != 0) {
+        printf("Não foi possível ler o arquivo: %s\n", caminho);
+        fclose(arquivo);
+        return NULL;
+    }
     long tamanho = ftell(arquivo);
-    fseek(arquivo, 0, SEEK_SET);
+    if (tamanho < 0 || fseek(arquivo, 0, SEEK_SET) != 0) {
+        printf("Não foi possível ler o arquivo: %s\n", caminho);
+        fclose(arquivo);
+        return NULL;
+    }
 
     char *codigo = malloc((size_t)tamanho + 1);
+    if (codigo == NULL) {
+        printf("Não foi possível ler o arquivo: memória insuficiente\n");
+        fclose(arquivo);
+        return NULL;
+    }
     size_t lido = fread(codigo, 1, (size_t)tamanho, arquivo);
+    if (ferror(arquivo)) {
+        printf("Não foi possível ler o arquivo: %s\n", strerror(errno));
+        free(codigo);
+        fclose(arquivo);
+        return NULL;
+    }
     codigo[lido] = '\0';
     fclose(arquivo);
     return codigo;

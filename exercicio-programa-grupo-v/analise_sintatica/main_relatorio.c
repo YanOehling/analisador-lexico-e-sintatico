@@ -20,5 +20,5 @@ int main(int argc, char **argv) {
     }
 
     printf("Uso: %s --relatorio\n", argv[0]);
-    return 0;
+    return 2;
 }

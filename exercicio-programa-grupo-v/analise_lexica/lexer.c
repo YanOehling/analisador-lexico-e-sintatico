@@ -1,5 +1,11 @@
 /* Grupo V — Gabriel Pessi, Vitor Schweitzer, Yan Oehling
  * Analisador léxico baseado em diagramas de transição para a linguagem LCC-2026-2.
+ *
+ * Modificações em relação à CC-2026-2 original:
+ * 1. IFSTAT exige bloco delimitado por chaves ({ STATELIST }) no ramo if, e ELSEPART aceita
+ *    { STATELIST } ou outro IFSTAT (else if), eliminando o conflito de dangling else em LL(1)
+ *    sem introduzir novos terminais.
+ * 2. PARAMLIST e PARAMLISTCALL não permitem vírgula final pendente (ex.: def f(int a,)).
  */
 
 #include <stdlib.h>
@@ -24,7 +30,7 @@ typedef struct {
     int quantidade;
 } EntradaDespacho;
 
-// Mapa caractere inicial de AFDs que podem reconhecê-lo
+/* Mapa caractere inicial de AFDs que podem reconhecê-lo */
 static EntradaDespacho despacho[256];
 static int despacho_pronto = 0;
 
@@ -166,42 +172,50 @@ static void registra_identificador(Lexer *lex, const char *lexema) {
 }
 
 static int proximo_token(Lexer *lex, Token *token_saida, ErroLexico *erro_saida) {
-    if (lex->codigo[lex->posicao] == '\0') {
-        return -1;
-    }
-
-    const char *tipo;
-    long tamanho;
-    if (!reconhece_proximo_token(lex, &tipo, &tamanho)) {
-        char caractere = lex->codigo[lex->posicao];
-        erro_saida->linha = lex->linha;
-        erro_saida->coluna = lex->coluna;
-        if (caractere == '"') {
-            snprintf(erro_saida->mensagem, sizeof(erro_saida->mensagem), "string não fechada");
-        } else {
-            snprintf(erro_saida->mensagem, sizeof(erro_saida->mensagem),
-                     "caractere não reconhecido: '%c'", caractere);
+    for (;;) {
+        if (lex->codigo[lex->posicao] == '\0') {
+            return -1;
         }
-        return 0;
+
+        const char *tipo;
+        long tamanho;
+        if (!reconhece_proximo_token(lex, &tipo, &tamanho)) {
+            char caractere = lex->codigo[lex->posicao];
+            erro_saida->linha = lex->linha;
+            erro_saida->coluna = lex->coluna;
+            if (caractere == '"') {
+                snprintf(erro_saida->mensagem, sizeof(erro_saida->mensagem), "string não fechada");
+            } else {
+                snprintf(erro_saida->mensagem, sizeof(erro_saida->mensagem),
+                         "caractere não reconhecido: '%c'", caractere);
+            }
+            return 0;
+        }
+
+        const char *inicio = lex->codigo + lex->posicao;
+        if (strcmp(tipo, "WHITESPACE") == 0 || strcmp(tipo, "NEWLINE") == 0) {
+            avanca_posicao(lex, inicio, tamanho);
+            continue;
+        }
+
+        char *lexema = duplicar_string(inicio, (size_t)tamanho);
+
+        if (strcmp(tipo, "IDENT") == 0 && eh_palavra_reservada(lexema)) {
+            tipo = "KEYWORD";
+        }
+
+        token_saida->tipo = (char *)tipo; /* strings estáticas, não precisam de cópia */
+        token_saida->lexema = lexema;
+        token_saida->linha = lex->linha;
+        token_saida->coluna = lex->coluna;
+
+        if (strcmp(tipo, "IDENT") == 0) {
+            registra_identificador(lex, lexema);
+        }
+
+        avanca_posicao(lex, inicio, tamanho);
+        return 1;
     }
-
-    char *lexema = duplicar_string(lex->codigo + lex->posicao, tamanho);
-
-    if (strcmp(tipo, "IDENT") == 0 && eh_palavra_reservada(lexema)) {
-        tipo = "KEYWORD";
-    }
-
-    token_saida->tipo = (char *)tipo; /* strings estáticas, não precisam de cópia */
-    token_saida->lexema = lexema;
-    token_saida->linha = lex->linha;
-    token_saida->coluna = lex->coluna;
-
-    if (strcmp(tipo, "IDENT") == 0) {
-        registra_identificador(lex, lexema);
-    }
-
-    avanca_posicao(lex, lexema, tamanho);
-    return 1;
 }
 
 int lexer_tokens(Lexer *lex, Token **tokens_saida, int *quantidade_saida, ErroLexico *erro_saida) {
@@ -216,12 +230,8 @@ int lexer_tokens(Lexer *lex, Token **tokens_saida, int *quantidade_saida, ErroLe
             break;
         }
         if (resultado == 0) {
-            free(lista);
+            tokens_destruir(lista, quantidade);
             return 0;
-        }
-        if (strcmp(token.tipo, "WHITESPACE") == 0 || strcmp(token.tipo, "NEWLINE") == 0) {
-            free(token.lexema);
-            continue;
         }
         lista = array_crescer(lista, &capacidade, quantidade, sizeof(Token));
         lista[quantidade++] = token;

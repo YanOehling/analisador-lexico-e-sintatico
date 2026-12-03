@@ -1,11 +1,17 @@
 /* Grupo V — Gabriel Pessi, Vitor Schweitzer, Yan Oehling
  * Analisador léxico baseado em diagramas de transição para a linguagem LCC-2026-2.
+ *
+ * Modificações em relação à CC-2026-2 original:
+ * 1. IFSTAT exige bloco delimitado por chaves ({ STATELIST }) no ramo if, e ELSEPART aceita
+ *    { STATELIST } ou outro IFSTAT (else if), eliminando o conflito de dangling else em LL(1)
+ *    sem introduzir novos terminais.
+ * 2. PARAMLIST e PARAMLISTCALL não permitem vírgula final pendente (ex.: def f(int a,)).
  */
 #ifndef LEXER_H
 #define LEXER_H
 
 typedef struct {
-    char *tipo;   // "IDENT", "KEYWORD", "WHITESPACE", "NEWLINE", "INT_CONSTANT","FLOAT_CONSTANT", "STRING", "OPERADOR_1CHAR", "OPERADOR_2CHAR"
+    char *tipo;   /* "IDENT", "KEYWORD", "WHITESPACE", "NEWLINE", "INT_CONSTANT","FLOAT_CONSTANT", "STRING", "OPERADOR_1CHAR", "OPERADOR_2CHAR" */
     char *lexema;
     int linha;
     int coluna;

@@ -1,7 +1,14 @@
 /* Grupo V — Gabriel Pessi, Vitor Schweitzer, Yan Oehling
  * Analisador sintático preditivo LL(1) para a linguagem LCC-2026-2.
+ *
+ * Modificações em relação à CC-2026-2 original:
+ * 1. IFSTAT exige bloco delimitado por chaves ({ STATELIST }) no ramo if, e ELSEPART aceita
+ *    { STATELIST } ou outro IFSTAT (else if), eliminando o conflito de dangling else em LL(1)
+ *    sem introduzir novos terminais.
+ * 2. PARAMLIST e PARAMLISTCALL não permitem vírgula final pendente (ex.: def f(int a,)).
  */
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -146,6 +153,9 @@ static void carregar_gramatica(Analisador *a) {
 }
 
 static int indice_nao_terminal(const Analisador *a, const char *simbolo) {
+    if (simbolo[0] < 'A' || simbolo[0] > 'Z') {
+        return -1;
+    }
     for (int i = 0; i < a->quantidade; i++) {
         if (strcmp(a->producoes[i].nome, simbolo) == 0) {
             return i;
@@ -297,6 +307,18 @@ static void calcular_follow(Analisador *a, const char *inicial) {
     }
 }
 
+static uint32_t hash_par(const char *nao_terminal, const char *terminal) {
+    uint32_t h = 2166136261u;
+    for (const unsigned char *p = (const unsigned char *)nao_terminal; *p != '\0'; p++) {
+        h = (h ^ *p) * 16777619u;
+    }
+    h = (h ^ 0xffu) * 16777619u;
+    for (const unsigned char *p = (const unsigned char *)terminal; *p != '\0'; p++) {
+        h = (h ^ *p) * 16777619u;
+    }
+    return h;
+}
+
 static void construir_tabela(Analisador *a) {
     int capacidade = 64;
     int quantidade = 0;
@@ -343,16 +365,40 @@ static void construir_tabela(Analisador *a) {
         }
     }
 
+    int cap_hash = 256;
+    while (cap_hash < quantidade * 4) {
+        cap_hash *= 2;
+    }
+    EntradaTabela *hash_tabela = malloc((size_t)cap_hash * sizeof(EntradaTabela));
+    for (int i = 0; i < cap_hash; i++) {
+        hash_tabela[i].nao_terminal = NULL;
+        hash_tabela[i].terminal = NULL;
+        hash_tabela[i].producao = NULL;
+    }
+    uint32_t mascara = (uint32_t)(cap_hash - 1);
+    for (int i = 0; i < quantidade; i++) {
+        uint32_t slot = hash_par(tabela[i].nao_terminal, tabela[i].terminal) & mascara;
+        while (hash_tabela[slot].nao_terminal != NULL) {
+            slot = (slot + 1u) & mascara;
+        }
+        hash_tabela[slot] = tabela[i];
+    }
+
     a->tabela = tabela;
     a->quantidade_tabela = quantidade;
+    a->hash_tabela = hash_tabela;
+    a->capacidade_hash = cap_hash;
 }
 
 static Alternativa *buscar_tabela(const Analisador *a, const char *nao_terminal, const char *terminal) {
-    for (int i = 0; i < a->quantidade_tabela; i++) {
-        if (strcmp(a->tabela[i].nao_terminal, nao_terminal) == 0 &&
-            strcmp(a->tabela[i].terminal, terminal) == 0) {
-            return a->tabela[i].producao;
+    uint32_t mascara = (uint32_t)(a->capacidade_hash - 1);
+    uint32_t slot = hash_par(nao_terminal, terminal) & mascara;
+    while (a->hash_tabela[slot].nao_terminal != NULL) {
+        if (strcmp(a->hash_tabela[slot].nao_terminal, nao_terminal) == 0 &&
+            strcmp(a->hash_tabela[slot].terminal, terminal) == 0) {
+            return a->hash_tabela[slot].producao;
         }
+        slot = (slot + 1u) & mascara;
     }
     return NULL;
 }
@@ -512,7 +558,7 @@ static char *montar_erro(const Analisador *a, TokenAdaptado *tokens, int pos,
 
 int analisador_analisar(Analisador *a, TokenAdaptado *tokens, int n, char **mensagem_saida) {
     int ultima_linha = n > 0 ? tokens[n - 1].linha : 1;
-    int ultima_coluna = n > 0 ? tokens[n - 1].coluna : 1;
+    int ultima_coluna = n > 0 ? tokens[n - 1].coluna + (int)strlen(tokens[n - 1].lexema) : 1;
 
     int capacidade_pilha = 256;
     char **pilha = malloc((size_t)capacidade_pilha * sizeof(char *));
@@ -708,5 +754,6 @@ void analisador_destruir(Analisador *a) {
     for (int i = 0; i < a->quantidade_violacoes; i++) conjunto_destruir(&a->violacoes[i].comum);
     free(a->violacoes);
 
+    free(a->hash_tabela);
     free(a->tabela);
 }

@@ -1,8 +1,8 @@
 # Grupo V — Gabriel Pessi, Vitor Schweitzer, Yan Oehling
-# Makefile do compilador LCC-2026-2 em C.
+# Makefile do compilador LCC-2026-2 em C (compatível com gcc 12.2.0, padrão C11, Linux/Unix).
 
 CC      ?= gcc
-CFLAGS  := -std=c11 -O2 -Wall -Wextra -Werror
+CFLAGS  := -std=c11 -O2 -Wall -Wextra
 
 FONTES := \
 	main.c \
@@ -32,11 +32,13 @@ FONTES_RELATORIO := \
 	analise_sintatica/gramatica.c \
 	analise_sintatica/analisador_sintatico.c
 
-ARQ ?= codigos_fonte/arvore-binaria-de-busca.lcc
+ARQ ?= programas_LCC-2026-2/arvore-binaria-de-busca.lcc
 
-.PHONY: compilar executar lexico sintatico relatorio limpar
+.PHONY: all compilar executar lexico sintatico relatorio limpar clean
 
-compilar: lcc
+all: compilar
+
+compilar: lcc lcc-lexico lcc-sintatico lcc-relatorio
 
 lcc: $(FONTES)
 	$(CC) $(CFLAGS) -o lcc $(FONTES)
@@ -64,3 +66,5 @@ relatorio: lcc-relatorio
 
 limpar:
 	rm -f lcc lcc-lexico lcc-sintatico lcc-relatorio
+
+clean: limpar

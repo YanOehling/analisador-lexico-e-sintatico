@@ -260,6 +260,17 @@ Conforme `REQUISITOS-TRABALHO.pdf` (p. 3, Seção 8) e `slides_4` (p. 24), exibi
 | Script de benchmark $T_3$ (100 execuções por `.lcc`, média/desvio/mín/máx em ms) | **Implementado** — `make desempenho` ou `./desempenho/benchmark.sh` | `desempenho/benchmark.py`, `desempenho/benchmark.sh` |
 | Pacote final do Moodle sem arquivos internos de apoio | **Implementado** — `make pacote` gera o `.zip` com só `Makefile`, `README.md`, `main.py`, AL e AS (sem `testes/`/`__pycache__`) e os 3 `.lcc` (sem `codigos_fonte/testes/`); testado extraindo e rodando isolado | `Makefile` (alvo `pacote`) |
 
+### 7.5 Fase 5 — Versão de Entrega Oficial em C (`exercicio-programa-grupo-v/`)
+| Item | Status | Arquivo(s) |
+|---|---|---|
+| Reorganização da raiz oficial de entrega (`exercicio-programa-grupo-v/`) e exemplos em `programas_LCC-2026-2/` | **Concluído** | `exercicio-programa-grupo-v/Makefile`, `README.md` |
+| `Makefile` compatível com `gcc 12.2.0` (`-std=c11 -O2 -Wall -Wextra`, sem `-Werror` na entrega, alvos `all`, `compilar`, `executar`, `lexico`, `sintatico`, `relatorio`, `limpar`, `clean`) | **Concluído** | `exercicio-programa-grupo-v/Makefile` |
+| Cabeçalhos do AL e do AS detalhando as modificações na linguagem LCC-2026-2 | **Concluído** | `afds.c/.h`, `lexer.c/.h`, `gramatica.c/.h`, `analisador_sintatico.c/.h` |
+| AFDs 100% caractere por caractere com variável `estado` e comentários padronizados `/* ... */` | **Concluído** | `exercicio-programa-grupo-v/analise_lexica/afds.c`, `lexer.h`, `lexer.c` |
+| Correções de coluna em EOF prematuro, liberação de memória em erro léxico, validação de leitura em `ler_arquivo` e retorno `2` em `main_relatorio.c` | **Concluído** | `analisador_sintatico.c`, `lexer.c`, `comum.c`, `main_relatorio.c` |
+| Otimizações $T_3$ em C: `setvbuf` nos 4 `main*.c`, pulo de `WHITESPACE`/`NEWLINE` sem `malloc`/`free`, rejeição rápida de terminais e busca $O(1)$ por hash na tabela sintática | **Concluído** | `main*.c`, `lexer.c`, `analisador_sintatico.c` |
+| Conversão de todos os 19 arquivos de `exercicio-programa-grupo-v/` para `UTF-8` sem BOM e quebras `LF` | **Concluído** (validação final com `gcc` e `make` no ambiente Linux antes do envio) | `exercicio-programa-grupo-v/**` |
+
 ---
 
 ## 8. Observações Importantes
