@@ -9,6 +9,8 @@
 #include "comum.h"
 
 int main(int argc, char **argv) {
+    setvbuf(stdout, NULL, _IOFBF, 1 << 16);
+
     if (argc != 2) {
         printf("Uso: %s <arquivo.lcc>\n", argv[0]);
         return 2;

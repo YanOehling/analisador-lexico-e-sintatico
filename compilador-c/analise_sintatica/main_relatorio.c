@@ -9,6 +9,8 @@
 #include "analisador_sintatico.h"
 
 int main(int argc, char **argv) {
+    setvbuf(stdout, NULL, _IOFBF, 1 << 16);
+
     if (argc == 2 && strcmp(argv[1], "--relatorio") == 0) {
         Analisador analisador;
         analisador_criar(&analisador);
